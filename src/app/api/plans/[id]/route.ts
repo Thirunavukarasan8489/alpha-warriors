@@ -36,11 +36,34 @@ export async function PATCH(
       );
     }
 
+    if (parsed.data.name && /^admission$/i.test(parsed.data.name.trim())) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message:
+              "Admission is not a separate plan. To set the admission fee, choose the 1 Month / Monthly plan and enter the admission fee.",
+          },
+        },
+        { status: 422 }
+      );
+    }
+
     await connectDB();
+
+    const updateData = { ...parsed.data };
+    if (updateData.durationDays !== undefined) {
+      const isOneMonth =
+        updateData.durationDays === 30 ||
+        (updateData.name && updateData.name.toLowerCase().includes("month"));
+      if (!isOneMonth) {
+        updateData.admissionFee = 0;
+      }
+    }
 
     const plan = await Plan.findOneAndUpdate(
       { _id: id, gymId: auth.gymId },
-      { $set: parsed.data },
+      { $set: updateData },
       { new: true }
     );
 

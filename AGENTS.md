@@ -323,15 +323,18 @@ Indexes on day one: `members(gymId, phone)` unique, `members(gymId, name)`, `mem
      - **Secondary Screens (Mobile `md:hidden`)**: Plans (`/plans`), Expenses (`/expenses`), Invoices (`/invoices`), Reminders (`/reminders`), Reports (`/reports`), POS Sales (`/sales`), Leads CRM (`/leads`), Staff Management (`/staff`), and Settings (`/settings`).
      - **Existing Forms & Detail Views**: Member Edit, Add Member, Training, Invoice Detail, Staff Edit, Add Staff, Payroll, and Branches maintain their dedicated parent-route back buttons.
 
-10. **One-Time Admission Fee System & Plan Preset Durations**:
-    - **Plan Presets**: Duration selection in `/plans` supports quick presets for `1 Day (1d)`, `1 Week (7d)`, `1 Month (30d)`, `3 Months (90d)`, `6 Months (180d)`, and `1 Year (365d)`.
-    - **One-Month Admission Fee Default**: When creating or editing a 1-month plan (`durationDays === 30` or name contains "month"), an **Admission Fee (₹)** input field is displayed by default with clear guidance. An optional toggle allows setting an admission fee on other plans if desired.
-    - **Schema & Storage**: `admissionFee` stored as integer paise in `Plan` and `Membership` schemas (`min: 0, default: 0`), validated via `planSchema`.
-    - **Plan Cards & PlanPicker**: Plans with `admissionFee > 0` display a distinct amber badge (`+ ₹{fee} Admission`) on both `/plans` and the `PlanPicker` component.
+10. **One-Time Admission Fee System (1-Month Plan Only) & Non-Sticky Action Bar**:
+    - **Non-Sticky Member Creation Footer**: In `/members/new`, the action footer is a static, non-sticky block at the bottom of the form flow, preventing it from overlaying or blocking plan selections and inputs.
+    - **Admission Fee Exclusively for 1-Month Plan**:
+      - Admission fees apply **strictly to the 1-month (30 days) plan**. Other plans (1 day, 1 week, 3 months, 6 months, 1 year) never collect an admission fee.
+      - "Admission" is not a plan; creating a separate plan named "Admission" is blocked by the API and UI to prevent confusion.
+      - Any accidental plan named "Admission" is purged and filtered out from the `PlanPicker`.
+    - **1-Month Plan Configuration (`/plans`)**: In the Add/Edit Plan modal, setting the duration to 30 days displays the `Admission Fee (₹)` input field. The admission fee is saved directly on the 1-month plan document.
     - **Member Enrollment (`/members/new`)**:
-      - Choosing a plan with an admission fee displays a clear, responsive price breakdown: Base Plan Fee + One-Time Admission Fee (Required) - Discount = Total Amount Payable.
-      - First payment default and balance calculations automatically factor in the admission fee.
-    - **Invoice & Accounting**: Member creation (`POST /api/members`) generates an itemized `Invoice` with line items for both membership duration and the one-time admission fee, preserving tax receipt and accounting accuracy.
+      - When selecting the 1-Month plan, the admission fee is automatically added to the total amount payable (`Plan Price + Admission Fee - Discount`).
+      - Selecting any other plan calculates strictly the plan price without admission fee.
+      - The pricing breakdown and initial payment fields dynamically adjust to match.
+    - **Invoice & Accounting**: Member creation (`POST /api/members`) generates an itemized `Invoice` with line items for both membership duration and the one-time admission fee (for 1-month enrollments), keeping receipts and ledger balanced.
 
 
 

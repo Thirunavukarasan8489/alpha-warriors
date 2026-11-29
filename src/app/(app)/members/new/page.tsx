@@ -63,7 +63,8 @@ function NewMemberForm() {
 
   const handlePlanChange = (plan: PlanOption) => {
     setSelectedPlan(plan);
-    const admissionFee = plan.admissionFee || 0;
+    const isOneMonth = plan.durationDays === 30 || plan.name.toLowerCase().includes("month");
+    const admissionFee = isOneMonth ? (plan.admissionFee || 0) : 0;
     const finalAmount = Math.max(0, plan.price + admissionFee - discountPaise);
     setFirstPaymentPaise(finalAmount);
     setSplitRows([{ mode: "cash", amount: finalAmount }]);
@@ -71,7 +72,8 @@ function NewMemberForm() {
 
   const handleDiscountChange = (rupeesStr: string) => {
     const paise = rupeesToPaise(rupeesStr);
-    const admissionFee = selectedPlan?.admissionFee || 0;
+    const isOneMonth = selectedPlan ? (selectedPlan.durationDays === 30 || selectedPlan.name.toLowerCase().includes("month")) : false;
+    const admissionFee = isOneMonth ? (selectedPlan?.admissionFee || 0) : 0;
     const baseTotal = selectedPlan ? selectedPlan.price + admissionFee : paise;
     const clamped = Math.min(paise, baseTotal);
     setDiscountPaise(clamped);
@@ -85,7 +87,8 @@ function NewMemberForm() {
 
   const handleFirstPaymentChange = (rupeesStr: string) => {
     const paise = rupeesToPaise(rupeesStr);
-    const admissionFee = selectedPlan?.admissionFee || 0;
+    const isOneMonth = selectedPlan ? (selectedPlan.durationDays === 30 || selectedPlan.name.toLowerCase().includes("month")) : false;
+    const admissionFee = isOneMonth ? (selectedPlan?.admissionFee || 0) : 0;
     const maxPayable = selectedPlan ? Math.max(0, selectedPlan.price + admissionFee - discountPaise) : paise;
     const clamped = Math.min(paise, maxPayable);
     setFirstPaymentPaise(clamped);
@@ -167,7 +170,8 @@ function NewMemberForm() {
     }
   };
 
-  const admissionFee = selectedPlan?.admissionFee || 0;
+  const isOneMonth = selectedPlan ? (selectedPlan.durationDays === 30 || selectedPlan.name.toLowerCase().includes("month")) : false;
+  const admissionFee = isOneMonth ? (selectedPlan?.admissionFee || 0) : 0;
   const planTotalPayable = selectedPlan ? Math.max(0, selectedPlan.price + admissionFee - discountPaise) : 0;
   const balanceDue = Math.max(0, planTotalPayable - firstPaymentPaise);
 
@@ -415,15 +419,16 @@ function NewMemberForm() {
                 <span className="font-bold text-gray-900">{formatPaise(selectedPlan.price)}</span>
               </div>
 
-              {selectedPlan.admissionFee && selectedPlan.admissionFee > 0 ? (
+              {/* One-Time Admission fee ONLY for 1-Month Plan */}
+              {isOneMonth && admissionFee > 0 ? (
                 <div className="flex items-center justify-between py-1.5 px-3 bg-amber-50 rounded-xl border border-amber-200/80 text-amber-900">
                   <span className="flex items-center gap-1.5 font-bold">
-                    <span>One-Time Admission Fee:</span>
+                    <span>One-Time Admission Fee (1 Month Plan):</span>
                     <span className="text-[10px] bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded font-extrabold uppercase">
                       Required
                     </span>
                   </span>
-                  <span className="font-black text-amber-950">+{formatPaise(selectedPlan.admissionFee)}</span>
+                  <span className="font-black text-amber-950">+{formatPaise(admissionFee)}</span>
                 </div>
               ) : null}
 
@@ -483,11 +488,11 @@ function NewMemberForm() {
           </div>
         )}
 
-        {/* Sticky Action Footer on Mobile & Desktop */}
-        <div className="sticky bottom-20 md:bottom-4 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-gray-200 shadow-lg flex items-center justify-between gap-4 z-30">
+        {/* Form Action Buttons (Non-sticky static footer) */}
+        <div className="bg-white p-4 sm:p-5 rounded-2xl border border-gray-200/80 shadow-xs flex items-center justify-between gap-4">
           <Link
             href="/members"
-            className="px-4 py-2.5 text-xs font-semibold text-gray-600 hover:text-gray-900 cursor-pointer"
+            className="px-5 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition cursor-pointer"
           >
             Cancel
           </Link>
@@ -495,7 +500,7 @@ function NewMemberForm() {
           <button
             type="submit"
             disabled={loading || !selectedPlan}
-            className="px-8 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-md shadow-red-600/20 transition flex items-center justify-center gap-2 cursor-pointer active:scale-95 touch-manipulation"
+            className="px-8 py-3 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer active:scale-95 touch-manipulation"
           >
             {loading ? (
               <>

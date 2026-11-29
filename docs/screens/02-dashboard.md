@@ -16,7 +16,7 @@ Show the owner and front desk what needs attention today, in one screen, and giv
 ## Content
 | Block | Meaning | Tap goes to |
 | --- | --- | --- |
-| Today's collection | Sum of non-void payments received today | `10-payments-dues.md` (Transactions tab, today) |
+| Monthly collection | Sum of non-void payments received this calendar month | `10-payments-dues.md` (Transactions tab) |
 | New members | Members joined this week and this month | `03-members-list.md` sorted by join date |
 | Check-ins today | Attendance rows for today | `08-attendance.md` (Today tab) |
 | Expiring in 7 days | Active memberships ending within the "expiring soon" days setting | `03-members-list.md?status=expiring` |

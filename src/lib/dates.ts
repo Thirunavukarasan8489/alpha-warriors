@@ -111,6 +111,24 @@ export function getEndOfDay(dateInput: Date | string = new Date()): Date {
 }
 
 /**
+ * Get start of current month in Asia/Kolkata as UTC Date
+ */
+export function getStartOfMonth(dateInput: Date | string = new Date()): Date {
+  const d = new Date(dateInput);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIMEZONE,
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(d);
+
+  const year = parseInt(parts.find((p) => p.type === "year")!.value, 10);
+  const month = parseInt(parts.find((p) => p.type === "month")!.value, 10) - 1;
+
+  // Day 1 at 00:00:00 IST -> convert to UTC
+  return new Date(Date.UTC(year, month, 1, 0, 0, 0, 0) - 5.5 * 60 * 60 * 1000);
+}
+
+/**
  * Calculate difference in days between two dates
  */
 export function diffInDays(dateA: Date | string, dateB: Date | string = new Date()): number {

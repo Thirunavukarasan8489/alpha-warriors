@@ -26,6 +26,7 @@ interface DashboardData {
   userRole?: string;
   stats: {
     todayCollection: number;
+    monthCollection?: number;
     newMembersWeek: number;
     newMembersMonth: number;
     checkInsToday: number;
@@ -353,21 +354,21 @@ export default function DashboardPage() {
           </>
         ) : (
           <>
-            {/* Today's Collection */}
+            {/* Monthly Collection */}
             <Link
               href="/payments"
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                  Today&apos;s Collection
+                  Monthly Collection
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
                   <Wallet className="w-4 h-4" />
                 </div>
               </div>
               <div className="text-lg sm:text-2xl font-black text-gray-900 group-hover:text-red-600 transition">
-                <MoneyText paise={data.stats.todayCollection} />
+                <MoneyText paise={data.stats.monthCollection ?? data.stats.todayCollection} />
               </div>
               <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
                 Tap for transactions <ArrowRight className="w-2.5 h-2.5" />

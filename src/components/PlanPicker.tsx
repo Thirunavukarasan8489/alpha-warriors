@@ -37,10 +37,14 @@ export function PlanPicker({
       .then((res) => res.json())
       .then((data) => {
         if (data.data) {
-          setPlans(data.data);
+          // Never treat an "Admission" row as a membership plan
+          const validPlans: PlanOption[] = data.data.filter(
+            (p: PlanOption) => !/^admission$/i.test(p.name.trim())
+          );
+          setPlans(validPlans);
           // If no plan selected, default to the first plan
-          if (!selectedPlanId && data.data.length > 0) {
-            onChange(data.data[0]);
+          if (!selectedPlanId && validPlans.length > 0) {
+            onChange(validPlans[0]);
           }
         }
       })
@@ -71,6 +75,10 @@ export function PlanPicker({
         {plans.map((plan) => {
           const isSelected = plan.id === selectedPlanId;
           const calculatedEnd = addDays(start, plan.durationDays);
+          const isOneMonth =
+            plan.durationDays === 30 || plan.name.toLowerCase().includes("month");
+          const hasAdmissionFee =
+            isOneMonth && showAdmissionFee && plan.admissionFee && plan.admissionFee > 0;
 
           return (
             <button
@@ -87,9 +95,9 @@ export function PlanPicker({
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">{plan.name}</h4>
                   <p className="text-xs text-gray-500 mt-0.5">{plan.durationDays} days</p>
-                  {showAdmissionFee && plan.admissionFee && plan.admissionFee > 0 ? (
+                  {hasAdmissionFee ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100/80 border border-amber-300 px-1.5 py-0.5 rounded-md mt-1.5">
-                      + {formatPaise(plan.admissionFee)} Admission
+                      + {formatPaise(plan.admissionFee!)} Admission
                     </span>
                   ) : null}
                 </div>
@@ -97,8 +105,8 @@ export function PlanPicker({
                   <span className="font-black text-sm text-red-600">
                     {formatPaise(plan.price)}
                   </span>
-                  {showAdmissionFee && plan.admissionFee && plan.admissionFee > 0 ? (
-                    <span className="block text-[10px] text-gray-400 font-medium">
+                  {hasAdmissionFee ? (
+                    <span className="block text-[10px] text-amber-700 font-semibold mt-0.5">
                       + admission
                     </span>
                   ) : null}

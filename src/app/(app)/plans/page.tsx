@@ -31,7 +31,6 @@ export default function PlansPage() {
   // Add / Edit Modal state
   const [showModal, setShowModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<PlanItem | null>(null);
-  const [showCustomAdmissionFee, setShowCustomAdmissionFee] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     durationDays: 30,
@@ -53,7 +52,11 @@ export default function PlansPage() {
       const res = await fetch("/api/plans?includeInactive=true");
       const json = await res.json();
       if (json.data) {
-        setPlans(json.data);
+        // Exclude any accidental "Admission" plan
+        const validPlans = json.data.filter(
+          (p: PlanItem) => !/^admission$/i.test(p.name.trim())
+        );
+        setPlans(validPlans);
       }
     } catch (err: unknown) {
       toast("Error loading plans", "error");
@@ -68,7 +71,6 @@ export default function PlansPage() {
 
   const openAddModal = () => {
     setEditingPlan(null);
-    setShowCustomAdmissionFee(false);
     setFormData({
       name: "",
       durationDays: 30,
@@ -83,7 +85,6 @@ export default function PlansPage() {
 
   const openEditModal = (plan: PlanItem) => {
     setEditingPlan(plan);
-    setShowCustomAdmissionFee(Boolean(plan.admissionFee && plan.admissionFee > 0));
     setFormData({
       name: plan.name,
       durationDays: plan.durationDays,
@@ -98,14 +99,28 @@ export default function PlansPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Prevent creating a plan called "Admission"
+    if (/^admission$/i.test(formData.name.trim())) {
+      toast(
+        "Admission is not a separate plan. To set the admission fee, choose the 1 Month / Monthly plan and enter the admission fee.",
+        "error"
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const pricePaise = rupeesToPaise(formData.priceRupees);
-      const isOneMonthPlan = formData.durationDays === 30 || formData.name.toLowerCase().includes("month");
-      const admissionFeePaise = (isOneMonthPlan || showCustomAdmissionFee) && formData.admissionFeeRupees
-        ? rupeesToPaise(formData.admissionFeeRupees)
-        : 0;
+      const isOneMonthPlan =
+        Number(formData.durationDays) === 30 ||
+        formData.name.toLowerCase().includes("month");
+      // Admission fee is ONLY for the 1 Month plan (30 days)
+      const admissionFeePaise =
+        isOneMonthPlan && formData.admissionFeeRupees
+          ? rupeesToPaise(formData.admissionFeeRupees)
+          : 0;
 
       const payload = {
         name: formData.name,
@@ -270,9 +285,13 @@ export default function PlansPage() {
                   )}
                 </div>
 
-                {p.admissionFee && p.admissionFee > 0 ? (
+                {(p.durationDays === 30 || p.name.toLowerCase().includes("month")) &&
+                p.admissionFee &&
+                p.admissionFee > 0 ? (
                   <div className="mt-2.5 px-2.5 py-1.5 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center justify-between text-xs">
-                    <span className="font-semibold text-amber-800 text-[11px]">One-Time Admission Fee:</span>
+                    <span className="font-semibold text-amber-800 text-[11px]">
+                      One-Time Admission Fee:
+                    </span>
                     <span className="font-black text-amber-900">+{formatPaise(p.admissionFee)}</span>
                   </div>
                 ) : null}
@@ -421,32 +440,16 @@ export default function PlansPage() {
             </div>
           </div>
 
-          {/* Admission Fee: By default shown for 1 Month plan (30 days or month in name) */}
-          {formData.durationDays === 30 ||
-          formData.name.toLowerCase().includes("month") ||
-          showCustomAdmissionFee ? (
+          {/* Admission Fee: ONLY for 1 Month plan (30 days or month in name) */}
+          {formData.durationDays === 30 || formData.name.toLowerCase().includes("month") ? (
             <div className="p-3.5 bg-amber-50/80 border border-amber-200/90 rounded-2xl space-y-2 animate-in fade-in duration-200">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-extrabold text-amber-900 uppercase tracking-wider">
                   Admission Fee (₹)
                 </label>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wide bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-md">
-                    {formData.durationDays === 30 ? "Default for One Month Plan" : "Enrollment Fee"}
-                  </span>
-                  {formData.durationDays !== 30 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowCustomAdmissionFee(false);
-                        setFormData({ ...formData, admissionFeeRupees: "" });
-                      }}
-                      className="text-[10px] text-amber-800 hover:text-red-700 underline font-semibold"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
+                <span className="text-[10px] font-extrabold uppercase tracking-wide bg-amber-200/80 text-amber-900 px-2 py-0.5 rounded-md">
+                  1 Month Plan Only
+                </span>
               </div>
               <div className="relative">
                 <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-amber-700 font-bold text-sm">
@@ -459,25 +462,15 @@ export default function PlansPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, admissionFeeRupees: e.target.value })
                   }
-                  placeholder="e.g. 500"
+                  placeholder="e.g. 1200"
                   className="w-full pl-8 pr-3.5 py-2.5 text-sm bg-white border border-amber-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 font-bold text-gray-900 shadow-2xs"
                 />
               </div>
               <p className="text-[11px] text-amber-800/90 leading-tight">
-                One-time admission fee collected from new members when they first enroll with this plan.
+                One-time admission fee automatically added to the total amount when a new member selects this 1 month plan. Other plans (1 day, weekly, 3m, 6m, 1y) do not charge an admission fee.
               </p>
             </div>
-          ) : (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowCustomAdmissionFee(true)}
-                className="text-xs text-amber-700 hover:text-amber-800 font-bold hover:underline"
-              >
-                + Add Admission Fee to this plan
-              </button>
-            </div>
-          )}
+          ) : null}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

@@ -10,7 +10,7 @@ import {
   Gym,
   Plan,
 } from "@/models";
-import { getStartOfDay, getEndOfDay, addDays } from "@/lib/dates";
+import { getStartOfDay, getEndOfDay, getStartOfMonth, addDays } from "@/lib/dates";
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth();
@@ -29,6 +29,7 @@ export async function GET(req: NextRequest) {
 
     const todayStart = getStartOfDay(new Date());
     const todayEnd = getEndOfDay(new Date());
+    const currentMonthStart = getStartOfMonth(new Date());
 
     // 7 days from now
     const sevenDaysLater = addDays(todayStart, expiringSoonDays);
@@ -43,12 +44,21 @@ export async function GET(req: NextRequest) {
     const scopeQuery: Record<string, unknown> = { gymId: auth.gymId };
     if (branchId) scopeQuery.branchId = branchId;
 
-    // 1. Today's collection
-    const paymentsToday = await Payment.find({
-      ...scopeQuery,
-      isVoid: false,
-      receivedAt: { $gte: todayStart, $lte: todayEnd },
-    }).select("amount");
+    // 1. Monthly collection (current calendar month) & Today's collection
+    const [paymentsMonth, paymentsToday] = await Promise.all([
+      Payment.find({
+        ...scopeQuery,
+        isVoid: false,
+        receivedAt: { $gte: currentMonthStart, $lte: todayEnd },
+      }).select("amount"),
+      Payment.find({
+        ...scopeQuery,
+        isVoid: false,
+        receivedAt: { $gte: todayStart, $lte: todayEnd },
+      }).select("amount"),
+    ]);
+
+    const monthCollection = paymentsMonth.reduce((acc, p) => acc + p.amount, 0);
     const todayCollection = paymentsToday.reduce((acc, p) => acc + p.amount, 0);
 
     // 2. New members counts
@@ -183,6 +193,7 @@ export async function GET(req: NextRequest) {
         userRole: auth.role,
         stats: {
           todayCollection: auth.role === "trainer" ? 0 : todayCollection,
+          monthCollection: auth.role === "trainer" ? 0 : monthCollection,
           newMembersWeek: newMembersThisWeek,
           newMembersMonth: newMembersThisMonth,
           checkInsToday: checkInsTodayCount,

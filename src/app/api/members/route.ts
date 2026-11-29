@@ -244,8 +244,10 @@ export async function POST(req: NextRequest) {
     const startDate = data.startDate ? getStartOfDay(data.startDate) : getStartOfDay(new Date());
     const endDate = addDays(startDate, plan.durationDays);
 
-    // Calculate pricing (in paise)
-    const admissionFee = plan.admissionFee || 0;
+    // Calculate pricing (in paise) - Admission fee is strictly for 1-month plan only
+    const isOneMonthPlan =
+      plan.durationDays === 30 || plan.name.toLowerCase().includes("month");
+    const admissionFee = isOneMonthPlan ? plan.admissionFee || 0 : 0;
     const basePayable = plan.price + admissionFee;
     const discount = Math.min(data.discount || 0, basePayable);
     const finalAmount = Math.max(0, basePayable - discount);
@@ -296,9 +298,9 @@ export async function POST(req: NextRequest) {
       },
     ];
 
-    if (admissionFee > 0) {
+    if (isOneMonthPlan && admissionFee > 0) {
       invoiceItems.push({
-        description: "One-time Admission Fee",
+        description: "One-time Admission Fee (1 Month Plan)",
         amount: admissionFee,
       });
     }
