@@ -92,7 +92,9 @@ function NewMemberForm() {
     const maxPayable = selectedPlan ? Math.max(0, selectedPlan.price + admissionFee - discountPaise) : paise;
     const clamped = Math.min(paise, maxPayable);
     setFirstPaymentPaise(clamped);
-    setSplitRows([{ mode: splitRows[0]?.mode || "cash", amount: clamped }]);
+    if (splitRows.length <= 1) {
+      setSplitRows([{ mode: splitRows[0]?.mode || "cash", amount: clamped }]);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,12 +104,33 @@ function NewMemberForm() {
       return;
     }
 
-    // If first payment is entered, verify mode split
-    if (firstPaymentPaise > 0) {
-      const splitSum = splitRows.reduce((acc, r) => acc + (r.amount || 0), 0);
+    const isOneMonth = selectedPlan.durationDays === 30 || selectedPlan.name.toLowerCase().includes("month");
+    const admissionFee = isOneMonth ? (selectedPlan.admissionFee || 0) : 0;
+    const planTotalPayable = Math.max(0, selectedPlan.price + admissionFee - discountPaise);
+
+    // If first payment is entered or splits exist, verify/sync mode split
+    let effectiveFirstPayment = firstPaymentPaise;
+    const splitSum = splitRows.reduce((acc, r) => acc + (r.amount || 0), 0);
+
+    if (firstPaymentPaise > 0 || splitSum > 0) {
       if (splitSum !== firstPaymentPaise) {
-        toast("Payment mode splits do not match first payment amount", "error");
-        return;
+        // If splitSum is valid within plan total, auto-sync so user's explicit split breakdown is honored!
+        if (splitSum > 0 && splitSum <= planTotalPayable) {
+          effectiveFirstPayment = splitSum;
+          setFirstPaymentPaise(splitSum);
+        } else if (splitSum > planTotalPayable) {
+          toast(
+            `Total payment splits (${formatPaise(splitSum)}) cannot exceed total payable (${formatPaise(planTotalPayable)})`,
+            "error"
+          );
+          return;
+        } else {
+          toast(
+            `Payment splits (${formatPaise(splitSum)}) do not match Amount Paid Today (${formatPaise(firstPaymentPaise)})`,
+            "error"
+          );
+          return;
+        }
       }
     }
 
@@ -129,8 +152,8 @@ function NewMemberForm() {
         planId: selectedPlan.id,
         startDate,
         discount: discountPaise,
-        firstPaymentAmount: firstPaymentPaise,
-        firstPaymentModes: firstPaymentPaise > 0 ? splitRows : undefined,
+        firstPaymentAmount: effectiveFirstPayment,
+        firstPaymentModes: effectiveFirstPayment > 0 ? splitRows : undefined,
       };
 
       const res = await fetch("/api/members", {
@@ -483,6 +506,12 @@ function NewMemberForm() {
                 totalTargetAmount={firstPaymentPaise}
                 rows={splitRows}
                 onChange={setSplitRows}
+                onTargetAmountChange={(newAmount) => {
+                  const maxPayable = selectedPlan
+                    ? Math.max(0, selectedPlan.price + (isOneMonth ? (selectedPlan.admissionFee || 0) : 0) - discountPaise)
+                    : newAmount;
+                  setFirstPaymentPaise(Math.min(newAmount, maxPayable));
+                }}
               />
             )}
           </div>

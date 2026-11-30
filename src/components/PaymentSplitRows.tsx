@@ -14,6 +14,7 @@ interface PaymentSplitRowsProps {
   totalPaise?: number; // alias in paise
   rows: SplitModeRow[];
   onChange: (newRows: SplitModeRow[]) => void;
+  onTargetAmountChange?: (newTargetPaise: number) => void;
   className?: string;
 }
 
@@ -22,6 +23,7 @@ export function PaymentSplitRows({
   totalPaise,
   rows,
   onChange,
+  onTargetAmountChange,
   className = "",
 }: PaymentSplitRowsProps) {
   const target = totalTargetAmount ?? totalPaise ?? 0;
@@ -56,12 +58,41 @@ export function PaymentSplitRows({
     onChange(next);
   };
 
+  const handleAutoBalanceToTarget = () => {
+    let excess = currentSum - target;
+    if (excess <= 0) return;
+
+    const next = [...rows];
+    for (let i = next.length - 1; i >= 0 && excess > 0; i--) {
+      if (next.length > 1 && next[i].amount <= excess) {
+        excess -= next[i].amount;
+        next.splice(i, 1);
+      } else {
+        next[i] = { ...next[i], amount: Math.max(0, next[i].amount - excess) };
+        excess = 0;
+      }
+    }
+    onChange(next);
+  };
+
+  const handleAutoFillRemaining = () => {
+    if (remaining <= 0) return;
+    const next = [...rows];
+    if (next.length > 0) {
+      const lastIdx = next.length - 1;
+      next[lastIdx] = { ...next[lastIdx], amount: next[lastIdx].amount + remaining };
+      onChange(next);
+    } else {
+      onChange([{ mode: "cash", amount: remaining }]);
+    }
+  };
+
   return (
     <div className={`space-y-3 ${className}`}>
       <div className="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
         <span>Payment Mode Splits</span>
         <span className={isBalanced ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
-          Total: {formatPaise(currentSum)} / {formatPaise(totalTargetAmount)}
+          Total: {formatPaise(currentSum)} / {formatPaise(target)}
         </span>
       </div>
 
@@ -99,7 +130,7 @@ export function PaymentSplitRows({
               <button
                 type="button"
                 onClick={() => handleRemoveRow(idx)}
-                className="p-2 text-gray-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition"
+                className="p-2 text-gray-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition cursor-pointer"
                 title="Remove mode"
               >
                 <Trash2 className="w-4 h-4" />
@@ -109,24 +140,59 @@ export function PaymentSplitRows({
         ))}
       </div>
 
-      <div className="flex items-center justify-between pt-1">
-        {rows.length < 4 && (
-          <button
-            type="button"
-            onClick={handleAddRow}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:underline"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Split across another mode
-          </button>
-        )}
+      <div className="space-y-2 pt-1">
+        <div className="flex items-center justify-between">
+          {rows.length < 4 && (
+            <button
+              type="button"
+              onClick={handleAddRow}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 hover:underline cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Split across another mode
+            </button>
+          )}
 
+          {!isBalanced && (
+            <span className="text-xs text-rose-600 font-bold ml-auto">
+              {remaining > 0
+                ? `₹${(remaining / 100).toLocaleString("en-IN")} remaining to allocate`
+                : `₹${(Math.abs(remaining) / 100).toLocaleString("en-IN")} over allocated`}
+            </span>
+          )}
+        </div>
+
+        {/* Quick Balance / Sync Actions Bar */}
         {!isBalanced && (
-          <span className="text-xs text-rose-600 font-medium ml-auto">
-            {remaining > 0
-              ? `₹${remaining / 100} remaining to allocate`
-              : `₹${Math.abs(remaining) / 100} over allocated`}
-          </span>
+          <div className="p-2.5 bg-rose-50/70 border border-rose-200/80 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-rose-800 font-medium text-[11px]">
+              {remaining > 0
+                ? "Splits do not cover the full amount paid today."
+                : "Payment splits exceed the amount paid today."}
+            </span>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={remaining > 0 ? handleAutoFillRemaining : handleAutoBalanceToTarget}
+                className="px-2.5 py-1 bg-white text-gray-800 hover:bg-gray-100 border border-gray-300 rounded-lg font-bold shadow-2xs transition cursor-pointer"
+              >
+                {remaining > 0
+                  ? `+ Auto-fill remaining ₹${(remaining / 100).toLocaleString("en-IN")}`
+                  : `Auto-fit to ₹${(target / 100).toLocaleString("en-IN")}`}
+              </button>
+
+              {onTargetAmountChange && currentSum > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onTargetAmountChange(currentSum)}
+                  className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold shadow-2xs transition cursor-pointer"
+                >
+                  Set Paid Today to ₹{(currentSum / 100).toLocaleString("en-IN")}
+                </button>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -138,10 +138,19 @@ export function CollectPaymentModal({
     if (!member || !selectedInvoiceId || amountPaise <= 0) return;
 
     // Check modes sum equals amount exactly
+    let finalAmount = amountPaise;
     const modeSum = modes.reduce((acc, m) => acc + (m.amount || 0), 0);
+    const selectedInv = invoices.find((i) => i.id === selectedInvoiceId);
+    const maxBalance = selectedInv ? selectedInv.balance : amountPaise;
+
     if (modeSum !== amountPaise) {
-      toast(`Payment modes sum (${formatPaise(modeSum)}) does not match amount (${formatPaise(amountPaise)})`, "error");
-      return;
+      if (modeSum > 0 && modeSum <= maxBalance) {
+        finalAmount = modeSum;
+        setAmountPaise(modeSum);
+      } else {
+        toast(`Payment modes sum (${formatPaise(modeSum)}) does not match amount (${formatPaise(amountPaise)})`, "error");
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -152,7 +161,7 @@ export function CollectPaymentModal({
         body: JSON.stringify({
           memberId: member.id,
           invoiceId: selectedInvoiceId,
-          amount: amountPaise,
+          amount: finalAmount,
           modes,
           notes,
         }),
@@ -393,6 +402,10 @@ export function CollectPaymentModal({
                 totalTargetAmount={amountPaise}
                 rows={modes}
                 onChange={setModes}
+                onTargetAmountChange={(newPaise) => {
+                  const maxPaise = selectedInv ? selectedInv.balance : newPaise;
+                  setAmountPaise(Math.min(newPaise, maxPaise));
+                }}
               />
 
               <div className="space-y-1">
