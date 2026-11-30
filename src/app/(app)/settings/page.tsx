@@ -52,6 +52,25 @@ interface UserProfileData {
   photo?: string;
 }
 
+const DEFAULT_GYM_DATA: GymSettingsData = {
+  id: "",
+  name: "Alpha Warriors Fitness",
+  phone: "918489902902",
+  email: "alphawarriorstn@gmail.com",
+  address: "",
+  gstin: "",
+  state: "Tamil Nadu",
+  logo: "",
+  settings: {
+    defaultTaxPercent: 18,
+    expiringSoonDays: 7,
+    memberCodePrefix: "AW-",
+    invoicePrefix: "INV-",
+    nextMemberCodeNumber: 1001,
+    nextInvoiceNumber: 1,
+  },
+};
+
 export default function SettingsPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -131,10 +150,22 @@ export default function SettingsPage() {
       const settingsJson = await settingsRes.json();
       const templatesJson = await templatesRes.json();
 
-      if (settingsJson.data) setGymData(settingsJson.data);
+      if (settingsJson.data) {
+        setGymData({
+          ...DEFAULT_GYM_DATA,
+          ...settingsJson.data,
+          settings: {
+            ...DEFAULT_GYM_DATA.settings,
+            ...(settingsJson.data.settings || {}),
+          },
+        });
+      } else {
+        setGymData(DEFAULT_GYM_DATA);
+      }
       if (templatesJson.data) setTemplates(templatesJson.data);
     } catch (err) {
       toast("Failed to load settings", "error");
+      setGymData((prev) => prev || DEFAULT_GYM_DATA);
     } finally {
       setLoading(false);
     }
@@ -161,10 +192,10 @@ export default function SettingsPage() {
           gstin: gymData.gstin,
           state: gymData.state,
           logo: gymData.logo,
-          defaultTaxPercent: gymData.settings.defaultTaxPercent,
-          expiringSoonDays: gymData.settings.expiringSoonDays,
-          invoicePrefix: gymData.settings.invoicePrefix,
-          memberCodePrefix: gymData.settings.memberCodePrefix,
+          defaultTaxPercent: gymData.settings?.defaultTaxPercent ?? 18,
+          expiringSoonDays: gymData.settings?.expiringSoonDays ?? 7,
+          invoicePrefix: gymData.settings?.invoicePrefix ?? "INV-",
+          memberCodePrefix: gymData.settings?.memberCodePrefix ?? "AW-",
         }),
       });
 
@@ -433,267 +464,285 @@ export default function SettingsPage() {
       </div>
 
       {/* 1. GYM PROFILE SECTION */}
-      {activeTab === "gym" && gymData && (
-        <form onSubmit={handleSaveGymSettings} className="space-y-6">
-          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs space-y-4">
-            <h2 className="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
-              Facility Information (Printed on Tax Invoices)
-            </h2>
+      {activeTab === "gym" && (
+        gymData ? (
+          <form onSubmit={handleSaveGymSettings} className="space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs space-y-4">
+              <h2 className="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
+                Facility Information (Printed on Tax Invoices)
+              </h2>
 
-            {/* Gym Logo Upload */}
-            <div className="pb-3 border-b border-gray-100">
-              <PhotoUploader
-                value={gymData.logo}
-                onChange={async (url) => {
-                  setGymData((prev) => (prev ? { ...prev, logo: url } : null));
-                  try {
-                    await fetch("/api/settings", {
-                      method: "PATCH",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ logo: url }),
-                    });
-                    window.dispatchEvent(new Event("auth-changed"));
-                    toast("Gym logo updated!", "success");
-                  } catch (e) {
-                    console.error("Auto-save logo error:", e);
-                  }
-                }}
-                folder="branding"
-                label="Gym Logo (Shown on tax receipts, invoice printouts & member pass)"
-              />
+              {/* Gym Logo Upload */}
+              <div className="pb-3 border-b border-gray-100">
+                <PhotoUploader
+                  value={gymData.logo}
+                  onChange={async (url) => {
+                    setGymData((prev) => (prev ? { ...prev, logo: url } : null));
+                    try {
+                      await fetch("/api/settings", {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ logo: url }),
+                      });
+                      window.dispatchEvent(new Event("auth-changed"));
+                      toast("Gym logo updated!", "success");
+                    } catch (e) {
+                      console.error("Auto-save logo error:", e);
+                    }
+                  }}
+                  folder="branding"
+                  label="Gym Logo (Shown on tax receipts, invoice printouts & member pass)"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Gym Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.name}
+                    onChange={(e) => setGymData({ ...gymData, name: e.target.value })}
+                    required
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    value={gymData.phone}
+                    onChange={(e) => setGymData({ ...gymData, phone: e.target.value })}
+                    required
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={gymData.email || ""}
+                    onChange={(e) => setGymData({ ...gymData, email: e.target.value })}
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    GSTIN (GST Number)
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.gstin || ""}
+                    onChange={(e) => setGymData({ ...gymData, gstin: e.target.value })}
+                    placeholder="e.g. 07AAAAA0000A1Z5"
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    State
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.state || ""}
+                    onChange={(e) => setGymData({ ...gymData, state: e.target.value })}
+                    placeholder="e.g. Delhi, Maharashtra, Karnataka"
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Physical Address
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.address || ""}
+                    onChange={(e) => setGymData({ ...gymData, address: e.target.value })}
+                    placeholder="Plot #, Street, City"
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Gym Name *
-                </label>
-                <input
-                  type="text"
-                  value={gymData.name}
-                  onChange={(e) => setGymData({ ...gymData, name: e.target.value })}
-                  required
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-bold"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  value={gymData.phone}
-                  onChange={(e) => setGymData({ ...gymData, phone: e.target.value })}
-                  required
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Gym Profile</span>
+                  </>
+                )}
+              </button>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  value={gymData.email || ""}
-                  onChange={(e) => setGymData({ ...gymData, email: e.target.value })}
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  GSTIN (GST Number)
-                </label>
-                <input
-                  type="text"
-                  value={gymData.gstin || ""}
-                  onChange={(e) => setGymData({ ...gymData, gstin: e.target.value })}
-                  placeholder="e.g. 07AAAAA0000A1Z5"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  State
-                </label>
-                <input
-                  type="text"
-                  value={gymData.state || ""}
-                  onChange={(e) => setGymData({ ...gymData, state: e.target.value })}
-                  placeholder="e.g. Delhi, Maharashtra, Karnataka"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Physical Address
-                </label>
-                <input
-                  type="text"
-                  value={gymData.address || ""}
-                  onChange={(e) => setGymData({ ...gymData, address: e.target.value })}
-                  placeholder="Plot #, Street, City"
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-              </div>
-            </div>
+          </form>
+        ) : (
+          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-500 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin text-red-600" />
+            <span>Loading gym profile...</span>
           </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Gym Profile</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        )
       )}
 
       {/* 2. BILLING DEFAULTS */}
-      {activeTab === "billing" && gymData && (
-        <form onSubmit={handleSaveGymSettings} className="space-y-6">
-          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs space-y-4">
-            <h2 className="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
-              Tax & Invoicing Sequences
-            </h2>
+      {activeTab === "billing" && (
+        gymData ? (
+          <form onSubmit={handleSaveGymSettings} className="space-y-6">
+            <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs space-y-4">
+              <h2 className="font-bold text-sm text-gray-900 pb-2 border-b border-gray-100">
+                Tax & Invoicing Sequences
+              </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Default GST Tax %
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={gymData.settings.defaultTaxPercent}
-                  onChange={(e) =>
-                    setGymData({
-                      ...gymData,
-                      settings: {
-                        ...gymData.settings,
-                        defaultTaxPercent: Number(e.target.value),
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-                <span className="text-[10px] text-gray-400">
-                  Applied as default when creating new membership plans
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Default GST Tax %
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={gymData.settings?.defaultTaxPercent ?? 18}
+                    onChange={(e) =>
+                      setGymData({
+                        ...gymData,
+                        settings: {
+                          ...DEFAULT_GYM_DATA.settings,
+                          ...(gymData.settings || {}),
+                          defaultTaxPercent: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                  <span className="text-[10px] text-gray-400">
+                    Applied as default when creating new membership plans
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Expiring Soon Days (Alert Window)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="30"
+                    value={gymData.settings?.expiringSoonDays ?? 7}
+                    onChange={(e) =>
+                      setGymData({
+                        ...gymData,
+                        settings: {
+                          ...DEFAULT_GYM_DATA.settings,
+                          ...(gymData.settings || {}),
+                          expiringSoonDays: Number(e.target.value),
+                        },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
+                  />
+                  <span className="text-[10px] text-gray-400">
+                    Days before end date when &quot;Expiring Soon&quot; badge appears (default 7)
+                  </span>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Expiring Soon Days (Alert Window)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={gymData.settings.expiringSoonDays}
-                  onChange={(e) =>
-                    setGymData({
-                      ...gymData,
-                      settings: {
-                        ...gymData.settings,
-                        expiringSoonDays: Number(e.target.value),
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
-                />
-                <span className="text-[10px] text-gray-400">
-                  Days before end date when &quot;Expiring Soon&quot; badge appears (default 7)
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Invoice Number Prefix
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.settings?.invoicePrefix ?? "INV-"}
+                    onChange={(e) =>
+                      setGymData({
+                        ...gymData,
+                        settings: {
+                          ...DEFAULT_GYM_DATA.settings,
+                          ...(gymData.settings || {}),
+                          invoicePrefix: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
+                  />
+                  <span className="text-[10px] text-gray-400">e.g. INV- results in INV-0001</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
+                    Member Code Prefix
+                  </label>
+                  <input
+                    type="text"
+                    value={gymData.settings?.memberCodePrefix ?? "AW-"}
+                    onChange={(e) =>
+                      setGymData({
+                        ...gymData,
+                        settings: {
+                          ...DEFAULT_GYM_DATA.settings,
+                          ...(gymData.settings || {}),
+                          memberCodePrefix: e.target.value,
+                        },
+                      })
+                    }
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
+                  />
+                  <span className="text-[10px] text-gray-400">e.g. AW- results in AW-1001</span>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Invoice Number Prefix
-                </label>
-                <input
-                  type="text"
-                  value={gymData.settings.invoicePrefix}
-                  onChange={(e) =>
-                    setGymData({
-                      ...gymData,
-                      settings: {
-                        ...gymData.settings,
-                        invoicePrefix: e.target.value,
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
-                />
-                <span className="text-[10px] text-gray-400">e.g. INV- results in INV-0001</span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                  Member Code Prefix
-                </label>
-                <input
-                  type="text"
-                  value={gymData.settings.memberCodePrefix}
-                  onChange={(e) =>
-                    setGymData({
-                      ...gymData,
-                      settings: {
-                        ...gymData.settings,
-                        memberCodePrefix: e.target.value,
-                      },
-                    })
-                  }
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
-                />
-                <span className="text-[10px] text-gray-400">e.g. AW- results in AW-1001</span>
-              </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save Billing Settings</span>
+                  </>
+                )}
+              </button>
             </div>
+          </form>
+        ) : (
+          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-500 text-sm">
+            <Loader2 className="w-5 h-5 animate-spin text-red-600" />
+            <span>Loading billing defaults...</span>
           </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="w-3.5 h-3.5" />
-                  <span>Save Billing Settings</span>
-                </>
-              )}
-            </button>
-          </div>
-        </form>
+        )
       )}
 
       {/* 3. WHATSAPP TEMPLATES */}

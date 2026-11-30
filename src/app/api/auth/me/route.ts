@@ -12,17 +12,33 @@ export async function GET() {
   try {
     await connectDB();
 
-    const [user, gym, branches] = await Promise.all([
+    let [user, gym, branches] = await Promise.all([
       User.findById(auth.userId).select("-passwordHash"),
       Gym.findById(auth.gymId),
       Branch.find({ gymId: auth.gymId }),
     ]);
 
-    if (!user || !gym) {
+    if (!user) {
       return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "User or gym not found" } },
+        { error: { code: "NOT_FOUND", message: "User not found" } },
         { status: 404 }
       );
+    }
+
+    if (!gym) {
+      gym = await Gym.create({
+        _id: auth.gymId,
+        name: "Alpha Warriors Fitness",
+        phone: user.phone || "918489902902",
+        settings: {
+          defaultTaxPercent: 18,
+          expiringSoonDays: 7,
+          memberCodePrefix: "AW-",
+          nextMemberCodeNumber: 1001,
+          invoicePrefix: "INV-",
+          nextInvoiceNumber: 1,
+        },
+      });
     }
 
     return NextResponse.json({

@@ -45,12 +45,21 @@ export async function PUT(req: NextRequest) {
     const { expiringSoon, expired, dues, absent } = body;
 
     await connectDB();
-    const gym = await Gym.findById(auth.gymId);
+    let gym = await Gym.findById(auth.gymId);
     if (!gym) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Gym not found" } },
-        { status: 404 }
-      );
+      gym = await Gym.create({
+        _id: auth.gymId,
+        name: "Alpha Warriors Fitness",
+        phone: "918489902902",
+        settings: {
+          defaultTaxPercent: 18,
+          expiringSoonDays: 7,
+          memberCodePrefix: "AW-",
+          nextMemberCodeNumber: 1001,
+          invoicePrefix: "INV-",
+          nextInvoiceNumber: 1,
+        },
+      });
     }
 
     if (!gym.settings.templates) {

@@ -12,25 +12,49 @@ export async function GET(req: NextRequest) {
   try {
     await connectDB();
 
-    const gym = await Gym.findById(auth.gymId);
+    let gym = await Gym.findById(auth.gymId);
     if (!gym) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Gym organization not found" } },
-        { status: 404 }
-      );
+      gym = await Gym.create({
+        _id: auth.gymId,
+        name: "Alpha Warriors Fitness",
+        phone: "918489902902",
+        settings: {
+          defaultTaxPercent: 18,
+          expiringSoonDays: 7,
+          memberCodePrefix: "AW-",
+          nextMemberCodeNumber: 1001,
+          invoicePrefix: "INV-",
+          nextInvoiceNumber: 1,
+        },
+      });
     }
+
+    const defaultSettings = {
+      defaultTaxPercent: 18,
+      expiringSoonDays: 7,
+      memberCodePrefix: "AW-",
+      nextMemberCodeNumber: 1001,
+      invoicePrefix: "INV-",
+      nextInvoiceNumber: 1,
+    };
+
+    const rawSettings = gym.settings ? (typeof (gym.settings as any).toObject === "function" ? (gym.settings as any).toObject() : gym.settings) : {};
+    const settings = {
+      ...defaultSettings,
+      ...rawSettings,
+    };
 
     return NextResponse.json({
       data: {
         id: gym._id,
         name: gym.name,
         phone: gym.phone,
-        email: gym.email,
-        address: gym.address,
-        gstin: gym.gstin,
-        state: gym.state,
-        logo: gym.logo,
-        settings: gym.settings,
+        email: gym.email || "",
+        address: gym.address || "",
+        gstin: gym.gstin || "",
+        state: gym.state || "Tamil Nadu",
+        logo: gym.logo || "",
+        settings,
       },
     });
   } catch (error) {
@@ -66,12 +90,21 @@ export async function PATCH(req: NextRequest) {
 
     await connectDB();
 
-    const gym = await Gym.findById(auth.gymId);
+    let gym = await Gym.findById(auth.gymId);
     if (!gym) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Gym organization not found" } },
-        { status: 404 }
-      );
+      gym = await Gym.create({
+        _id: auth.gymId,
+        name: name || "Alpha Warriors Fitness",
+        phone: phone || "918489902902",
+        settings: {
+          defaultTaxPercent: 18,
+          expiringSoonDays: 7,
+          memberCodePrefix: "AW-",
+          nextMemberCodeNumber: 1001,
+          invoicePrefix: "INV-",
+          nextInvoiceNumber: 1,
+        },
+      });
     }
 
     if (name) gym.name = name.trim();
