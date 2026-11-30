@@ -85,9 +85,9 @@ export function AppShell({ children }: AppShellProps) {
               <div>
                 <h2 className="font-black text-sm sm:text-base text-gray-900 tracking-tight flex items-center gap-2">
                   <span>{gymInfo.gymName}</span>
-                  <span className="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-widest text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">
+                  {/* <span className="hidden sm:inline-block text-[10px] font-extrabold uppercase tracking-widest text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded-md">
                     Fitness
-                  </span>
+                  </span> */}
                 </h2>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <BranchSwitcher

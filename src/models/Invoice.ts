@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
+import crypto from "crypto";
 
 export interface IInvoiceItem {
   description: string;
@@ -46,7 +47,10 @@ const InvoiceSchema = new Schema<IInvoice>(
         amount: { type: Number, required: true },
       },
     ],
-    shareToken: { type: String },
+    shareToken: {
+      type: String,
+      default: () => crypto.randomBytes(16).toString("hex"),
+    },
   },
   { timestamps: true }
 );

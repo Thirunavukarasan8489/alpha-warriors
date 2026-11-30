@@ -199,7 +199,7 @@ Indexes on day one: `members(gymId, phone)` unique, `members(gymId, name)`, `mem
 | # | Screen | Route | Phase | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | 01 | Login and register | `/login`, `/register` | 1 | **Done** | Multi-tenant org onboarding, JWT httpOnly cookie auth, Alpha Warriors branding |
-| 02 | Dashboard | `/` | 1 | **Done** | Real-time stats (Active Warriors, Check-ins, Revenue, Dues), quick shortcuts |
+| 02 | Dashboard | `/` | 1 | **Done** | Real-time stats (Monthly Collection, Check-ins, Expiring alerts, Dues), quick shortcuts |
 | 03 | Members list | `/members` | 1 | **Done** | Search, status filters, mobile cards / desktop table, responsive list |
 | 04 | Add or edit member | `/members/new`, `/members/[id]/edit` | 1 | **Done** | Canvas photo resizing, unique phone check, initial plan & split payments |
 | 05 | Member profile | `/members/[id]` | 1 | **Done** | History tabs (Memberships, Invoices, Attendance, Notes), digital QR modal |
@@ -336,5 +336,79 @@ Indexes on day one: `members(gymId, phone)` unique, `members(gymId, name)`, `mem
       - The pricing breakdown and initial payment fields dynamically adjust to match.
     - **Invoice & Accounting**: Member creation (`POST /api/members`) generates an itemized `Invoice` with line items for both membership duration and the one-time admission fee (for 1-month enrollments), keeping receipts and ledger balanced.
 
+11. **Monthly Collection Dashboard Metric**:
+    - Replaced "Today's Collection" on `/` dashboard with **"Monthly Collection"** (`data.stats.monthCollection`).
+    - Added `getStartOfMonth()` in `src/lib/dates.ts` converting current calendar month start in `Asia/Kolkata` time zone to UTC timestamp.
+    - Updated `GET /api/dashboard` to aggregate all non-void payments received between the 1st of the current month and today.
+    - Dashboard displays current month's collection with emerald wallet card styling linking to `/payments`.
 
+12. **Settings API Self-Healing & Fallback Robustness**:
+    - Solved the blank rendering issue where Gym Profile and Billing Defaults failed to show.
+    - Restored active `Gym` organization document (`6af7a734ff95371453016c5f`) in MongoDB Atlas.
+    - Added automatic self-healing logic and merged default settings across `GET /api/settings`, `PATCH /api/settings`, `GET /api/auth/me`, and `PUT /api/settings/templates` so missing records never cause 404 or blank screens.
+    - Added `DEFAULT_GYM_DATA` fallback state and safe optional chaining across all inputs in `src/app/(app)/settings/page.tsx`.
 
+13. **Payment Mode Split Two-Way Synchronization & 1-Click Auto-Balance**:
+    - Resolved payment mode split mismatch error in `/members/new` and `CollectPaymentModal.tsx`.
+    - Added interactive 1-click action buttons in `PaymentSplitRows.tsx`:
+      - Over-allocated: **"Set Paid Today to ₹{sum}"** (instant sync) and **"Auto-fit to ₹{target}"** (trims excess row/amount).
+      - Under-allocated: **"+ Auto-fill remaining ₹{rem}"** and **"Set Paid Today to ₹{sum}"**.
+    - Smart auto-sync in `NewMemberForm`: if split rows sum equals valid total, automatically syncs `firstPaymentAmount` instead of failing with an error.
+    - Multi-mode split configurations are preserved rather than abruptly destroyed when adjusting payment amounts.
+
+14. **Auto-Generated Invoice Share Tokens & Acceptance Test Suite**:
+    - Configured `InvoiceSchema` with `default: () => crypto.randomBytes(16).toString("hex")` so every invoice automatically receives an unguessable public share token for verified receipts (`/i/[token]`).
+    - Backfilled existing invoice records with tokens.
+    - Built and executed acceptance test runner (`scratch/test_application.js`) verifying all 9 suites in `TESTING.md` with 23 passing tests and 0 failures.
+
+---
+
+## 11. Work Done vs. Pending Backlog
+
+### What Work is Done (100% Complete)
+
+- **Phase 1: Core Records & Gym Operations** (Screens 01–11):
+  - Auth, Multi-tenant onboarding, JWT cookies, role checks (`owner`, `manager`, `receptionist`, `trainer`, `member`).
+  - Dashboard with real-time Monthly Collection, Today Check-ins, Expiring Soon in 7 Days, Total Dues, Revenue Chart, and quick action shortcuts.
+  - Members directory with search, status filters, mobile cards / desktop table, and soft delete.
+  - Member creation & editing with Cloudinary camera upload, 800x800 interactive touch crop modal, unique phone index, trainer selector, and non-sticky footer.
+  - Plans catalog with 1-month admission fee rules, GST tax calculation, session quotas.
+  - Member profile with 4 history tabs, digital QR pass modal, and mobile-optimized action grid.
+  - Membership lifecycle modals: Renew (day-after logic), Freeze, Resume, Extend, Upgrade (unused credit deduction), Terminate.
+  - Payments & Dues ledger, split payments (Cash, UPI, Card, Bank), void payments with immutable audit logging.
+  - Attendance check-in with rapid search, camera QR scanner, 1-tap undo, and missed 7+ days tab with pre-filled WhatsApp links.
+  - Reports: Daily attendance, monthly revenue, expiring memberships, dues, plan popularity, and CSV export.
+
+- **Phase 2: Money, Messaging & Administration** (Screens 12–16):
+  - Invoices with print stylesheet, revocable share token, and verified public receipt page (`/i/[token]`).
+  - Reminders queue with Expiring, Expired, and Dues tabs; Next-member queue mode; manual click-to-chat WhatsApp links (`wa.me`).
+  - Facility expenses by category with monthly overhead picker, soft delete, and owner/manager RBAC.
+  - Staff management with role assignment, one-time temporary passwords, WhatsApp credential sharing, and manager hierarchy validation.
+  - Settings: Gym profile, GSTIN, sequential billing prefixes (`INV-`, `AW-`), alert windows, WhatsApp reminder templates, self-service user profile & avatar, and dry-run CSV member import.
+
+- **Phase 3: Growth, POS, Coaching & Athlete Portal** (Screens 17–22):
+  - Leads CRM pipeline (new, contacted, trial, won, lost), overdue follow-up alerts, 1-tap convert to member.
+  - POS merchandise and supplements store, stock inventory, low-stock badges, split payments, receipts, and void with stock restoration.
+  - Personal training session logs deducting from plan quotas, weekly workout routine builder, personalized diet plans, and digital PAR-Q questionnaire with medical risk advisory (`/parq/[token]`).
+  - Multi-location branches, header branch switcher, RBAC location scoping.
+  - Monthly staff payroll runs (base salary + sales commissions - deductions) with 1-click payout feeding salary expenses.
+  - Member portal self-service pass (`/portal/[token]`) with digital check-in QR, remaining days, invoice receipts, workouts, and diet.
+
+- **Testing & Quality Assurance**:
+  - Full automated acceptance test suite based on `TESTING.md`: 23 test assertions passed, 0 failures.
+  - Complete Next.js 16 production build: 53 static and dynamic routes compiled with 0 errors.
+
+### What Work is Pending / Future Backlog (Post-MVP Optional Enhancements)
+
+1. **Automated Nightly Expiration Cron Job (Optional)**:
+   - Memberships ending before today are already treated dynamically as `expired` on read everywhere in the app. A daily Vercel cron job can optionally be set up to update the stored `status: "expired"` in MongoDB.
+2. **Online Payment Gateway Integration (Optional)**:
+   - Online payment gateway (Razorpay, Paytm UPI Intent, Cashfree) was intentionally excluded from Phases 1–3 per specification to avoid vendor lock-in. Can be added as an optional online payment method alongside Cash, UPI, and Card.
+3. **Biometric Device Hardware Integration (Optional)**:
+   - Real-time LAN/API integration with physical fingerprint or face-recognition turnstiles (e.g. eSSL, ZKTeco) pushing check-ins directly into `/api/attendance`.
+4. **Automated WhatsApp / SMS Provider Integration (Optional)**:
+   - WhatsApp messaging strictly uses manual click-to-chat (`wa.me`) links by design (zero vendor fees, zero message approvals). An official Meta WhatsApp Cloud API provider (Twilio, Gupshup, Wati) can be connected if automated broadcast bots are ever desired.
+5. **AI Workout & Nutrition Recommendations (Optional)**:
+   - Generative AI coaching assistance for trainers to automatically draft personalized workout splits and macronutrient meal plans based on athlete goals and PAR-Q responses.
+6. **Custom Domain & Vercel Production Deployment**:
+   - Final DNS mapping (e.g. `app.alphawarriors.in`) and production environment variables on Vercel.
