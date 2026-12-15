@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     const activeOnly = searchParams.get("activeOnly") === "true";
     const search = searchParams.get("search")?.trim();
 
-    const query: Record<string, any> = { gymId };
+    const query: Record<string, unknown> = { gymId };
     if (activeOnly) query.isActive = true;
     if (search) {
       const regex = new RegExp(search, "i");
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
         createdAt: p.createdAt,
       })),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/products error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch products" } },
@@ -113,7 +113,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/products error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to create product" } },

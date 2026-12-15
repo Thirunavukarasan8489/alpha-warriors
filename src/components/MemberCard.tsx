@@ -53,8 +53,8 @@ export function MemberCard({ member, onRenew, onDelete, className = "" }: Member
                 {member.name}
               </h3>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-400 mt-0.5">
-              <span className="font-mono font-medium text-gray-500">{member.memberCode}</span>
+            <div className="flex items-center gap-1.5 text-xs text-gray-600 mt-0.5">
+              <span className="font-mono font-medium text-gray-600">{member.memberCode}</span>
               <span>•</span>
               <span>{member.phone}</span>
             </div>
@@ -64,9 +64,9 @@ export function MemberCard({ member, onRenew, onDelete, className = "" }: Member
         <StatusBadge status={member.displayStatus} size="sm" />
       </div>
 
-      <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs text-gray-500">
+      <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs text-gray-600">
         <div className="flex items-center gap-1.5 truncate">
-          <Calendar className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+          <Calendar className="w-3.5 h-3.5 text-gray-600 shrink-0" />
           <span className="truncate">
             {member.currentPlan ? (
               <>
@@ -90,7 +90,7 @@ export function MemberCard({ member, onRenew, onDelete, className = "" }: Member
               Coach: <strong className="text-gray-900">{member.trainerName}</strong>
             </span>
           ) : (
-            <span className="text-gray-400 text-[11px]">No pending dues</span>
+            <span className="text-gray-600 text-[11px]">No pending dues</span>
           )}
         </div>
       </div>

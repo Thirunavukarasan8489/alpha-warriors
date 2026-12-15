@@ -2,7 +2,7 @@
 
 - **Route:** `/attendance`
 - **Phase:** 1 (biometric devices are out of scope for now)
-- **Roles:** owner, manager, receptionist. Trainer sees check-ins for their members.
+- **Roles:** owner, manager, receptionist (mark, undo, view all). Trainer views today & absent lists scoped to own + unassigned General Floor members only (`403` on mark/undo).
 - **Reads:** `members`, `memberships`, `invoices`, `attendance` · **Writes:** `attendance`
 
 ## Purpose

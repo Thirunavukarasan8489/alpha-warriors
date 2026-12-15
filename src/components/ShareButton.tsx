@@ -45,7 +45,7 @@ export function ShareButton({
         type="button"
         onClick={handleClick}
         title={label}
-        className={`p-2 rounded-xl text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border border-emerald-200 transition ${className}`}
+        className={`p-2 rounded-xl text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50 border border-emerald-200 transition ${className}`}
         aria-label={label}
       >
         <MessageSquareShare className="w-4 h-4" />
@@ -55,7 +55,7 @@ export function ShareButton({
 
   const baseStyle =
     variant === "primary"
-      ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+      ? "bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm"
       : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200";
 
   return (

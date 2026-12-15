@@ -142,9 +142,9 @@ export function PhotoUploader({
               }`}
             />
           ) : folder === "branding" ? (
-            <Building2 className="w-10 h-10 sm:w-8 sm:h-8 text-gray-400" />
+            <Building2 className="w-10 h-10 sm:w-8 sm:h-8 text-gray-600" />
           ) : (
-            <User className="w-10 h-10 sm:w-8 sm:h-8 text-gray-400" />
+            <User className="w-10 h-10 sm:w-8 sm:h-8 text-gray-600" />
           )}
 
           {/* Uploading Overlay Spinner */}
@@ -176,7 +176,7 @@ export function PhotoUploader({
               htmlFor={`photo-upload-${folder}`}
               className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl shadow-xs transition select-none touch-manipulation cursor-pointer ${
                 uploading
-                  ? "bg-gray-100 text-gray-400 pointer-events-none"
+                  ? "bg-gray-100 text-gray-600 pointer-events-none"
                   : "bg-white text-gray-800 border border-gray-300 hover:bg-gray-50 active:bg-gray-100"
               }`}
             >
@@ -205,7 +205,7 @@ export function PhotoUploader({
             )}
           </div>
 
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-gray-600">
             Supports camera capture, crop, JPG, PNG or WEBP (Saved to Cloudinary).
           </p>
         </div>

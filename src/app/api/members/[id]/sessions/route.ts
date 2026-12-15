@@ -79,7 +79,7 @@ export async function POST(
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/members/[id]/sessions error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to log PT session" } },

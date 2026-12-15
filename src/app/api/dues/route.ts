@@ -3,30 +3,26 @@ import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
 import { Invoice } from "@/models";
 import { diffInDays, getStartOfDay } from "@/lib/dates";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
-
-  if (auth.role === "trainer") {
-    return NextResponse.json(
-      { error: { code: "FORBIDDEN", message: "Trainers cannot view financial dues" } },
-      { status: 403 }
-    );
-  }
 
   try {
     await connectDB();
 
     const searchParams = req.nextUrl.searchParams;
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const branchId = await resolveBranchScope(auth, searchParams);
+    const deletedMemberIds = await getDeletedMemberIds(auth.gymId);
 
     const query: Record<string, unknown> = {
       gymId: auth.gymId,
       balance: { $gt: 0 },
       status: { $ne: "void" },
+      memberId: { $nin: deletedMemberIds },
     };
 
     if (branchId) query.branchId = branchId;

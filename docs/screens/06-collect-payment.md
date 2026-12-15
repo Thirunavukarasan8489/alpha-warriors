@@ -37,5 +37,5 @@ Record money received against an invoice, with one or more payment modes, then l
 
 ## Done when
 - [x] Split payments always add up exactly.
-- [x] Balance never goes negative.
+- [ ] Balance never goes negative.
 - [x] Share opens WhatsApp with the receipt text on phone and desktop.

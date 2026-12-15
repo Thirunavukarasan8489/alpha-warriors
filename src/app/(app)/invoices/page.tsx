@@ -85,7 +85,7 @@ export default function InvoicesPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -95,7 +95,7 @@ export default function InvoicesPage() {
               <Receipt className="w-6 h-6 text-red-600" />
               Invoices & Receipts
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Track customer billings, issue public receipts, and monitor balances
             </p>
           </div>
@@ -106,9 +106,10 @@ export default function InvoicesPage() {
       <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs space-y-3">
         <div className="flex flex-col sm:flex-row items-center gap-3">
           <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="Search invoices"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by invoice #, member name, code or phone..."
@@ -141,11 +142,12 @@ export default function InvoicesPage() {
         </div>
 
         {/* Date Range Filter */}
-        <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap pt-1 border-t border-gray-100">
+        <div className="flex items-center gap-2 text-xs text-gray-600 flex-wrap pt-1 border-t border-gray-100">
           <span className="font-semibold text-gray-700">Date Range:</span>
           <div className="flex items-center gap-1.5">
             <input
               type="date"
+              aria-label="From date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
               className="px-2.5 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500"
@@ -153,6 +155,7 @@ export default function InvoicesPage() {
             <span>to</span>
             <input
               type="date"
+              aria-label="To date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
               className="px-2.5 py-1 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-red-500"
@@ -218,7 +221,7 @@ export default function InvoicesPage() {
                     <p className="font-bold text-sm text-gray-900 mt-1">
                       {inv.member?.name || "Unknown Member"}
                     </p>
-                    <p className="text-[11px] text-gray-400 font-mono">
+                    <p className="text-[11px] text-gray-600 font-mono">
                       {inv.member?.memberCode} • <DateText date={inv.issueDate} />
                     </p>
                   </div>
@@ -232,7 +235,7 @@ export default function InvoicesPage() {
                         Due: {formatPaise(inv.balance)}
                       </span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-emerald-600">
+                      <span className="text-[11px] font-semibold text-emerald-700">
                         Fully Paid
                       </span>
                     )}
@@ -245,7 +248,7 @@ export default function InvoicesPage() {
           {/* Desktop Table (768px and above) */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Invoice #</th>
                   <th className="py-3 px-4">Member</th>
@@ -267,21 +270,21 @@ export default function InvoicesPage() {
                       {inv.member ? (
                         <div>
                           <p className="font-bold text-gray-900">{inv.member.name}</p>
-                          <p className="text-[11px] text-gray-400 font-mono">
+                          <p className="text-[11px] text-gray-600 font-mono">
                             {inv.member.memberCode} • {inv.member.phone}
                           </p>
                         </div>
                       ) : (
-                        <span className="text-gray-400 italic">No Member</span>
+                        <span className="text-gray-600 italic">No Member</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-gray-500">
+                    <td className="py-3 px-4 text-gray-600">
                       <DateText date={inv.issueDate} />
                     </td>
                     <td className="py-3 px-4 text-right font-bold text-gray-900">
                       <MoneyText paise={inv.totalAmount} />
                     </td>
-                    <td className="py-3 px-4 text-right text-emerald-600 font-semibold">
+                    <td className="py-3 px-4 text-right text-emerald-700 font-semibold">
                       <MoneyText paise={inv.paidAmount} />
                     </td>
                     <td className="py-3 px-4 text-right font-black">
@@ -290,7 +293,7 @@ export default function InvoicesPage() {
                           <MoneyText paise={inv.balance} />
                         </span>
                       ) : (
-                        <span className="text-gray-400">₹0</span>
+                        <span className="text-gray-600">₹0</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-center">

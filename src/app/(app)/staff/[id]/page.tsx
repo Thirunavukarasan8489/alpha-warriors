@@ -25,7 +25,13 @@ export default function StaffDetailPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const [staff, setStaff] = useState<any>(null);
+  const [staff, setStaff] = useState<{
+    id: string;
+    name: string;
+    phone: string;
+    role: string;
+    isActive: boolean;
+  } | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: string; role: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -59,11 +65,14 @@ export default function StaffDetailPage() {
   };
 
   useEffect(() => {
-    loadStaff();
+    const t = setTimeout(() => {
+      void loadStaff();
+    }, 0);
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((d) => d.data?.user && setCurrentUser({ id: d.data.user.id, role: d.data.user.role }))
       .catch(() => {});
+    return () => clearTimeout(t);
   }, [staffId]);
 
   const canDelete =
@@ -80,10 +89,10 @@ export default function StaffDetailPage() {
       const res = await fetch(`/api/staff/${staffId}`, { method: "DELETE" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error?.message || "Failed to delete staff member");
-      toast(`Staff account ${staff.name} deleted successfully`, "info");
+      toast(`Staff account ${staff?.name} deleted successfully`, "info");
       router.push("/staff");
-    } catch (err: any) {
-      toast(err.message || "Failed to delete staff member", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Failed to delete staff member", "error");
     } finally {
       setIsDeleting(false);
     }
@@ -104,8 +113,8 @@ export default function StaffDetailPage() {
 
       toast("Staff details updated!", "success");
       loadStaff();
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSaving(false);
     }
@@ -122,8 +131,8 @@ export default function StaffDetailPage() {
 
       setNewPassword(json.data.oneTimePassword);
       toast("Temporary password generated!", "success");
-    } catch (err: any) {
-      toast(err.message || "Failed to reset password", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Failed to reset password", "error");
     } finally {
       setResetting(false);
     }
@@ -164,7 +173,7 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
       <div className="flex items-center gap-3">
         <Link
           href="/staff"
-          className="p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
+          className="p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
@@ -172,7 +181,7 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
             Manage Staff Member
           </h1>
-          <p className="text-xs text-gray-500">Edit access permissions and credentials</p>
+          <p className="text-xs text-gray-600">Edit access permissions and credentials</p>
         </div>
       </div>
 
@@ -199,9 +208,9 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
               type="text"
               value={staff.phone}
               disabled
-              className="w-full px-3.5 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed font-mono"
+              className="w-full px-3.5 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-xl text-gray-600 cursor-not-allowed font-mono"
             />
-            <span className="text-[10px] text-gray-400">Phone number acts as primary login ID</span>
+            <span className="text-[10px] text-gray-600">Phone number acts as primary login ID</span>
           </div>
 
           <div>
@@ -209,6 +218,7 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
               Role
             </label>
             <select
+              aria-label="Staff role"
               value={role}
               onChange={(e) => setRole(e.target.value)}
               disabled={
@@ -230,7 +240,7 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
             <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-gray-900">Account Access</p>
-                <p className="text-[11px] text-gray-400">
+                <p className="text-[11px] text-gray-600">
                   {isActive ? "Staff member can sign in" : "Sign-in blocked"}
                 </p>
               </div>
@@ -347,7 +357,7 @@ Sign in at ${window.location.origin}/login and change your password in Settings.
               <button
                 type="button"
                 onClick={handleShareReset}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send to Staff (WhatsApp)</span>

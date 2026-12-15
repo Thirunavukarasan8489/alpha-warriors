@@ -54,7 +54,24 @@ export default function MemberTrainingPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [trainingData, setTrainingData] = useState<any>(null);
+  interface TrainingMemberData {
+    member: { id: string; name: string; phone: string; memberCode: string; trainer?: { name?: string } | null };
+    plan?: { name?: string; totalSessions: number; sessionsUsed: number; sessionsRemaining: number | null } | null;
+    workoutPlan?: { id: string; title: string; notes?: string; days: WorkoutDay[]; createdBy?: string; updatedAt: string } | null;
+    dietPlan?: { id: string; title: string; notes?: string; meals: DietMeal[]; createdBy?: string; updatedAt: string } | null;
+    ptSessions: { id: string; date: string; trainerName: string; notes?: string }[];
+    parqForm?: {
+      id: string;
+      token: string;
+      isCompleted: boolean;
+      hasRisk: boolean;
+      completedAt?: string;
+      signatureName?: string;
+      answers?: { questionText: string; answer: boolean }[];
+    } | null;
+  }
+
+  const [trainingData, setTrainingData] = useState<TrainingMemberData | null>(null);
   const [activeTab, setActiveTab] = useState<"workout" | "diet" | "sessions" | "parq">("workout");
 
   // Workout Edit State
@@ -129,7 +146,10 @@ export default function MemberTrainingPage() {
   };
 
   useEffect(() => {
-    loadTrainingData();
+    const t = setTimeout(() => {
+      void loadTrainingData();
+    }, 0);
+    return () => clearTimeout(t);
   }, [id]);
 
   // Workout Handlers
@@ -161,6 +181,7 @@ export default function MemberTrainingPage() {
   };
 
   const handleShareWorkoutWhatsApp = () => {
+    if (!trainingData) return;
     let text = `*ALPHA WARRIORS - WORKOUT PLAN*\nAthlete: ${trainingData.member.name}\nPlan: ${workoutTitle}\n\n`;
     workoutDays.forEach((d) => {
       text += `*${d.day}*\n`;
@@ -203,6 +224,7 @@ export default function MemberTrainingPage() {
   };
 
   const handleShareDietWhatsApp = () => {
+    if (!trainingData) return;
     let text = `*ALPHA WARRIORS - DIET CHART*\nAthlete: ${trainingData.member.name}\nPlan: ${dietTitle}\n\n`;
     dietMeals.forEach((m) => {
       text += `*${m.time}*\n${m.items}${m.calories ? ` (${m.calories} kcal, ${m.protein}g protein)` : ""}\n\n`;
@@ -251,8 +273,8 @@ export default function MemberTrainingPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        const text = `Hi ${trainingData.member.name}, please complete your Alpha Warriors health readiness questionnaire (PAR-Q) by opening this link: ${data.data.shareUrl}`;
-        const link = buildShareLink(trainingData.member.phone, text);
+        const text = `Hi ${trainingData?.member.name || "Warrior"}, please complete your Alpha Warriors health readiness questionnaire (PAR-Q) by opening this link: ${data.data.shareUrl}`;
+        const link = buildShareLink(trainingData?.member.phone || "", text);
         window.open(link, "_blank");
         showToast("PAR-Q link created! WhatsApp opened.", "success");
         loadTrainingData();
@@ -308,7 +330,7 @@ export default function MemberTrainingPage() {
               <Dumbbell className="w-6 h-6 text-red-600" />
               {member.name} • Training
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">
               Workouts, meal charts, personal training sessions & PAR-Q clearance
             </p>
           </div>
@@ -318,7 +340,7 @@ export default function MemberTrainingPage() {
       {/* PT Sessions Summary Card (if session quotas exist) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-slate-950 text-white rounded-2xl p-4 shadow-sm border border-slate-900">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
             Current Plan
           </p>
           <p className="text-base font-black text-white mt-0.5">{plan?.name || "No active plan"}</p>
@@ -328,17 +350,17 @@ export default function MemberTrainingPage() {
         </div>
 
         <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600">
             PT Sessions Quota
           </p>
           <div className="flex items-baseline gap-2 mt-0.5">
             <span className="text-2xl font-black text-gray-900">{plan?.sessionsUsed || 0}</span>
-            <span className="text-xs text-gray-500 font-semibold">
+            <span className="text-xs text-gray-600 font-semibold">
               / {plan?.totalSessions ? `${plan.totalSessions} Total` : "Unlimited"}
             </span>
           </div>
           {plan?.sessionsRemaining !== null && (
-            <p className="text-xs text-emerald-600 font-bold mt-1">
+            <p className="text-xs text-emerald-700 font-bold mt-1">
               {plan?.sessionsRemaining} sessions left
             </p>
           )}
@@ -346,7 +368,7 @@ export default function MemberTrainingPage() {
 
         <div className="bg-white rounded-2xl p-4 border border-gray-200 shadow-2xs flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600">
               Health Readiness
             </p>
             <p className="text-sm font-black text-gray-900 mt-1 flex items-center gap-1.5">
@@ -361,7 +383,7 @@ export default function MemberTrainingPage() {
                   </span>
                 )
               ) : (
-                <span className="text-gray-500">Not Submitted</span>
+                <span className="text-gray-600">Not Submitted</span>
               )}
             </p>
           </div>
@@ -381,7 +403,7 @@ export default function MemberTrainingPage() {
           className={`px-4 py-3 text-xs sm:text-sm font-extrabold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
             activeTab === "workout"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           <Dumbbell className="w-4 h-4" />
@@ -393,7 +415,7 @@ export default function MemberTrainingPage() {
           className={`px-4 py-3 text-xs sm:text-sm font-extrabold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
             activeTab === "diet"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           <Apple className="w-4 h-4" />
@@ -405,7 +427,7 @@ export default function MemberTrainingPage() {
           className={`px-4 py-3 text-xs sm:text-sm font-extrabold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
             activeTab === "sessions"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           <CalendarCheck className="w-4 h-4" />
@@ -417,7 +439,7 @@ export default function MemberTrainingPage() {
           className={`px-4 py-3 text-xs sm:text-sm font-extrabold flex items-center gap-2 border-b-2 transition whitespace-nowrap ${
             activeTab === "parq"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           <HeartPulse className="w-4 h-4" />
@@ -432,7 +454,7 @@ export default function MemberTrainingPage() {
             <div>
               <h2 className="font-black text-base text-gray-900">{workoutTitle}</h2>
               {workoutPlan?.updatedAt && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-600">
                   Last updated {formatDate(workoutPlan.updatedAt)} by {workoutPlan.createdBy || "Trainer"}
                 </p>
               )}
@@ -441,7 +463,7 @@ export default function MemberTrainingPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleShareWorkoutWhatsApp}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
+                className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
               >
                 <MessageCircle className="w-4 h-4" />
                 Share WhatsApp
@@ -539,7 +561,7 @@ export default function MemberTrainingPage() {
                       <span>
                         <strong>{ex.sets}</strong> sets × <strong>{ex.reps}</strong> reps
                       </span>
-                      {ex.notes && <span className="text-gray-400 italic">({ex.notes})</span>}
+                      {ex.notes && <span className="text-gray-600 italic">({ex.notes})</span>}
                       {isEditingWorkout && (
                         <button
                           onClick={() => {
@@ -594,7 +616,7 @@ export default function MemberTrainingPage() {
             <div>
               <h2 className="font-black text-base text-gray-900">{dietTitle}</h2>
               {dietPlan?.updatedAt && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-600">
                   Last updated {formatDate(dietPlan.updatedAt)} by {dietPlan.createdBy || "Nutritionist"}
                 </p>
               )}
@@ -603,7 +625,7 @@ export default function MemberTrainingPage() {
             <div className="flex items-center gap-2">
               <button
                 onClick={handleShareDietWhatsApp}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
+                className="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-2xs"
               >
                 <MessageCircle className="w-4 h-4" />
                 Share WhatsApp
@@ -725,7 +747,7 @@ export default function MemberTrainingPage() {
           <div className="flex items-center justify-between pb-4 border-b border-gray-100">
             <div>
               <h2 className="font-black text-base text-gray-900">Personal Training Log</h2>
-              <p className="text-xs text-gray-500">Track 1-on-1 coaching sessions and progress</p>
+              <p className="text-xs text-gray-600">Track 1-on-1 coaching sessions and progress</p>
             </div>
 
             <button
@@ -737,16 +759,16 @@ export default function MemberTrainingPage() {
           </div>
 
           {ptSessions.length === 0 ? (
-            <div className="py-12 text-center text-xs text-gray-400">
+            <div className="py-12 text-center text-xs text-gray-600">
               No personal training sessions logged for this member yet.
             </div>
           ) : (
             <div className="divide-y divide-gray-100">
-              {ptSessions.map((session: any) => (
+              {ptSessions.map((session) => (
                 <div key={session.id} className="py-3 flex items-start justify-between gap-3 text-xs">
                   <div>
                     <p className="font-black text-gray-900">{formatDate(session.date)}</p>
-                    <p className="text-gray-500 font-medium">Trainer: {session.trainerName}</p>
+                    <p className="text-gray-600 font-medium">Trainer: {session.trainerName}</p>
                     {session.notes && (
                       <p className="text-gray-700 italic mt-1 bg-gray-50 p-2 rounded-lg border border-gray-100">
                         &quot;{session.notes}&quot;
@@ -772,7 +794,7 @@ export default function MemberTrainingPage() {
                 <HeartPulse className="w-5 h-5 text-red-600" />
                 Physical Activity Readiness Questionnaire (PAR-Q)
               </h2>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600">
                 Self-attested readiness questionnaire required before high-intensity workouts
               </p>
             </div>
@@ -808,7 +830,7 @@ export default function MemberTrainingPage() {
                 {parqForm.hasRisk ? (
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                 ) : (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                 )}
                 <div>
                   <h4 className="font-extrabold text-sm">
@@ -828,7 +850,7 @@ export default function MemberTrainingPage() {
 
               {/* Answers List */}
               <div className="divide-y divide-gray-100 text-xs">
-                {parqForm.answers?.map((ans: any, idx: number) => (
+                {parqForm.answers?.map((ans, idx) => (
                   <div key={idx} className="py-2.5 flex items-start justify-between gap-4">
                     <span className="text-gray-800 font-medium">
                       {idx + 1}. {ans.questionText}
@@ -850,7 +872,7 @@ export default function MemberTrainingPage() {
             <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-200 space-y-3">
               <HeartPulse className="w-10 h-10 text-gray-300 mx-auto" />
               <p className="font-bold text-gray-800 text-sm">No Completed PAR-Q On File</p>
-              <p className="text-xs text-gray-500 max-w-sm mx-auto">
+              <p className="text-xs text-gray-600 max-w-sm mx-auto">
                 Click &quot;Share PAR-Q Link via WhatsApp&quot; to send the digital form to the member&apos;s phone.
               </p>
             </div>

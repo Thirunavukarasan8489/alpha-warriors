@@ -66,7 +66,10 @@ export default function PlansPage() {
   };
 
   useEffect(() => {
-    loadPlans();
+    const t = setTimeout(() => {
+      void loadPlans();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openAddModal = () => {
@@ -205,14 +208,14 @@ export default function PlansPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Membership Plans</h1>
-            <p className="text-xs text-gray-500">Configure subscription packages and pricing tiers</p>
+            <p className="text-xs text-gray-600">Configure subscription packages and pricing tiers</p>
           </div>
         </div>
 
@@ -233,7 +236,7 @@ export default function PlansPage() {
         <div className="p-8 text-center bg-white rounded-2xl border border-gray-200 space-y-3">
           <Layers className="w-10 h-10 text-red-500 mx-auto" />
           <h3 className="font-bold text-gray-900">No membership plans created</h3>
-          <p className="text-xs text-gray-500">Add packages such as Monthly, Quarterly, or Yearly.</p>
+          <p className="text-xs text-gray-600">Add packages such as Monthly, Quarterly, or Yearly.</p>
           <button
             type="button"
             onClick={openAddModal}
@@ -248,14 +251,14 @@ export default function PlansPage() {
             <div
               key={p.id}
               className={`bg-white rounded-2xl border p-5 shadow-xs transition flex flex-col justify-between ${
-                p.isActive ? "border-gray-200/80" : "border-gray-200 bg-gray-50/70 opacity-70"
+                p.isActive ? "border-gray-200/80" : "border-gray-200 bg-gray-100/80"
               }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="font-extrabold text-base text-gray-900">{p.name}</h3>
-                    <p className="text-xs text-gray-500 mt-0.5">{p.durationDays} Days Duration</p>
+                    <p className="text-xs text-gray-600 mt-0.5">{p.durationDays} Days Duration</p>
                   </div>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -273,7 +276,7 @@ export default function PlansPage() {
                     <span className="text-2xl font-black text-red-600">
                       <MoneyText paise={p.price} />
                     </span>
-                    <span className="text-[11px] text-gray-400 block mt-0.5">
+                    <span className="text-[11px] text-gray-600 block mt-0.5">
                       Incl. {p.taxPercent}% GST
                     </span>
                   </div>
@@ -302,7 +305,7 @@ export default function PlansPage() {
                 <button
                   type="button"
                   onClick={() => handleToggleActive(p)}
-                  className="text-xs font-semibold text-gray-500 hover:text-gray-900"
+                  className="text-xs font-semibold text-gray-600 hover:text-gray-900"
                 >
                   {p.isActive ? "Deactivate" : "Activate"}
                 </button>
@@ -311,7 +314,7 @@ export default function PlansPage() {
                   <button
                     type="button"
                     onClick={() => openEditModal(p)}
-                    className="p-1.5 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100"
+                    className="p-1.5 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100"
                     title="Edit Plan"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -424,7 +427,7 @@ export default function PlansPage() {
                 Price (₹) *
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 font-bold">
                   ₹
                 </span>
                 <input

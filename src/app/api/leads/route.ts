@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { Lead, User } from "@/models";
 import { requireAuth } from "@/lib/rbac";
 import { sanitizePhone } from "@/lib/validation";
+import { resolveBranchScope } from "@/lib/scope";
 import { z } from "zod";
 
 const createLeadSchema = z.object({
@@ -27,9 +28,9 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");
     const search = searchParams.get("search")?.trim();
-    const branchId = searchParams.get("branchId");
+    const branchId = await resolveBranchScope(authResult.auth, searchParams);
 
-    const query: Record<string, any> = { gymId, isDeleted: false };
+    const query: Record<string, unknown> = { gymId, isDeleted: false };
 
     if (status && status !== "all") {
       query.status = status;
@@ -51,8 +52,23 @@ export async function GET(req: NextRequest) {
       .sort({ followUpDate: 1, createdAt: -1 })
       .lean();
 
+    interface PopulatedLead {
+      _id: { toString(): string };
+      name: string;
+      phone: string;
+      source: string;
+      interest?: string;
+      followUpDate?: Date;
+      assignedTo?: { _id: { toString(): string }; name: string } | null;
+      status: string;
+      notes?: string;
+      convertedMemberId?: { _id: { toString(): string }; name: string; memberCode: string } | null;
+      createdAt: Date;
+    }
+
     const now = new Date();
-    const formatted = leads.map((l: any) => {
+    const typedLeads = leads as unknown as PopulatedLead[];
+    const formatted = typedLeads.map((l) => {
       const isOverdue =
         l.followUpDate &&
         new Date(l.followUpDate) < now &&
@@ -91,16 +107,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       data: sortedLeads,
       counts: {
-        total: leads.length,
+        total: typedLeads.length,
         overdue: overdueLeads.length,
-        new: leads.filter((l: any) => l.status === "new").length,
-        contacted: leads.filter((l: any) => l.status === "contacted").length,
-        trial: leads.filter((l: any) => l.status === "trial").length,
-        won: leads.filter((l: any) => l.status === "won").length,
-        lost: leads.filter((l: any) => l.status === "lost").length,
+        new: typedLeads.filter((l) => l.status === "new").length,
+        contacted: typedLeads.filter((l) => l.status === "contacted").length,
+        trial: typedLeads.filter((l) => l.status === "trial").length,
+        won: typedLeads.filter((l) => l.status === "won").length,
+        lost: typedLeads.filter((l) => l.status === "lost").length,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/leads error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch leads" } },
@@ -128,9 +144,11 @@ export async function POST(req: NextRequest) {
 
     await connectDB();
 
+    const resolvedBranchId = await resolveBranchScope(authResult.auth, parsed.data.branchId);
+
     const lead = await Lead.create({
       gymId,
-      branchId: parsed.data.branchId || undefined,
+      branchId: resolvedBranchId,
       name: parsed.data.name,
       phone: cleanPhone,
       source: parsed.data.source,
@@ -152,7 +170,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/leads error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to create lead" } },

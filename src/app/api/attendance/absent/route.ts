@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
 import { Attendance, Member, Membership } from "@/models";
 import { getStartOfDay, diffInDays } from "@/lib/dates";
+import { resolveBranchScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth();
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams;
     const daysThreshold = parseInt(searchParams.get("days") || "7", 10);
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const branchId = await resolveBranchScope(auth, searchParams);
 
     const todayStart = getStartOfDay(new Date());
 
@@ -34,7 +35,13 @@ export async function GET(req: NextRequest) {
       isDeleted: false,
     };
     if (branchId) memberQuery.branchId = branchId;
-    if (auth.role === "trainer") memberQuery.trainerId = auth.userId;
+    if (auth.role === "trainer") {
+      memberQuery.$or = [
+        { trainerId: auth.userId },
+        { trainerId: null },
+        { trainerId: { $exists: false } },
+      ];
+    }
 
     const members = await Member.find(memberQuery).select("name phone memberCode photo");
 

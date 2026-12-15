@@ -51,7 +51,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={isLoading}
-            className="text-gray-400 hover:text-gray-600 p-1"
+            className="text-gray-600 hover:text-gray-600 p-1"
           >
             <X className="w-5 h-5" />
           </button>

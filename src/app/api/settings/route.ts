@@ -38,7 +38,12 @@ export async function GET(req: NextRequest) {
       nextInvoiceNumber: 1,
     };
 
-    const rawSettings = gym.settings ? (typeof (gym.settings as any).toObject === "function" ? (gym.settings as any).toObject() : gym.settings) : {};
+    const gymSettingsDoc = gym.settings as unknown as { toObject?: () => Record<string, unknown> } | Record<string, unknown> | undefined;
+    const rawSettings = gymSettingsDoc
+      ? typeof (gymSettingsDoc as { toObject?: () => Record<string, unknown> }).toObject === "function"
+        ? (gymSettingsDoc as { toObject: () => Record<string, unknown> }).toObject()
+        : (gymSettingsDoc as Record<string, unknown>)
+      : {};
     const settings = {
       ...defaultSettings,
       ...rawSettings,

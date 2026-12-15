@@ -2,7 +2,7 @@
 
 - **Route:** `/settings`
 - **Phase:** 2
-- **Roles:** owner (manager can view)
+- **Roles:** owner (full Gym Profile, Billing Defaults, Templates, Bulk Import, Branches, Account); manager / receptionist / trainer (self-service My Profile & Account: name, email, avatar photo, password change, sign out)
 - **Reads / writes:** `gyms`, `users` (own password)
 
 ## Purpose
@@ -30,6 +30,7 @@ Tabs (phone: a list of sections):
 - `GET /api/settings`, `PATCH /api/settings`
 - `GET /api/settings/templates`, `PUT /api/settings/templates`
 - `POST /api/members/import?preview=true`, `POST /api/members/import`
+- `PATCH /api/auth/me` (profile name, email, avatar)
 - `POST /api/auth/change-password`
 
 ## Connects to
@@ -41,5 +42,5 @@ Tabs (phone: a list of sections):
 - Template placeholders are validated, and a preview shows a sample message.
 
 ## Done when
-- [x] A 500-row file previews in a few seconds and reports every bad row.
+- [ ] A 500-row file previews in a few seconds and reports every bad row.
 - [x] Changing the invoice prefix does not renumber old invoices.

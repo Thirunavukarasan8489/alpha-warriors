@@ -10,7 +10,7 @@ export async function POST(
 ) {
   const authResult = await requireAuth(["owner", "manager", "receptionist", "trainer"]);
   if ("response" in authResult) return authResult.response;
-  const { gymId, userId } = authResult.auth;
+  const { gymId, userId, role } = authResult.auth;
   const { id } = await params;
 
   try {
@@ -20,6 +20,12 @@ export async function POST(
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Member not found" } },
         { status: 404 }
+      );
+    }
+    if (role === "trainer" && member.trainerId && member.trainerId.toString() !== userId) {
+      return NextResponse.json(
+        { error: { code: "FORBIDDEN", message: "You do not have access to this member" } },
+        { status: 403 }
       );
     }
 
@@ -55,10 +61,10 @@ export async function POST(
         phone: member.whatsapp || member.phone,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/members/[id]/portal-token error:", error);
     return NextResponse.json(
-      { error: { code: "SERVER_ERROR", message: error?.message || "Failed to generate portal link" } },
+      { error: { code: "SERVER_ERROR", message: (error as Error)?.message || "Failed to generate portal link" } },
       { status: 500 }
     );
   }
@@ -99,10 +105,10 @@ export async function DELETE(
     });
 
     return NextResponse.json({ data: { success: true } });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("DELETE /api/members/[id]/portal-token error:", error);
     return NextResponse.json(
-      { error: { code: "SERVER_ERROR", message: error?.message || "Failed to revoke portal link" } },
+      { error: { code: "SERVER_ERROR", message: (error as Error)?.message || "Failed to revoke portal link" } },
       { status: 500 }
     );
   }

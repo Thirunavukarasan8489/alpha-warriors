@@ -89,9 +89,9 @@ export function PaymentSplitRows({
 
   return (
     <div className={`space-y-3 ${className}`}>
-      <div className="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
+      <div className="flex items-center justify-between text-xs font-semibold text-gray-600 uppercase tracking-wider">
         <span>Payment Mode Splits</span>
-        <span className={isBalanced ? "text-emerald-600 font-bold" : "text-amber-600 font-bold"}>
+        <span className={isBalanced ? "text-emerald-700 font-bold" : "text-amber-600 font-bold"}>
           Total: {formatPaise(currentSum)} / {formatPaise(target)}
         </span>
       </div>
@@ -100,6 +100,7 @@ export function PaymentSplitRows({
         {rows.map((row, idx) => (
           <div key={idx} className="flex items-center gap-2">
             <select
+              aria-label={`Payment mode ${idx + 1}`}
               value={row.mode}
               onChange={(e) => handleModeChange(idx, e.target.value as SplitModeRow["mode"])}
               className="px-3 py-2 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-medium"
@@ -112,7 +113,7 @@ export function PaymentSplitRows({
             </select>
 
             <div className="relative flex-1">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-semibold">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 text-sm font-semibold">
                 ₹
               </span>
               <input
@@ -130,7 +131,7 @@ export function PaymentSplitRows({
               <button
                 type="button"
                 onClick={() => handleRemoveRow(idx)}
-                className="p-2 text-gray-400 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition cursor-pointer"
+                className="p-2 text-gray-600 hover:text-rose-600 rounded-xl hover:bg-rose-50 transition cursor-pointer"
                 title="Remove mode"
               >
                 <Trash2 className="w-4 h-4" />

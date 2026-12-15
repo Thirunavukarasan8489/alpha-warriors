@@ -9,9 +9,9 @@
 The single place to see everything about one member and to act on their membership.
 
 ## Layout
-- Header: photo, name, member code, status badge, current plan and end date, dues amount. Call and WhatsApp buttons next to the phone number.
-- Primary buttons: **Renew**, **Collect payment**, **More** menu.
-- Tabs: Overview, Memberships, Payments, Attendance, Notes. Phase 3 adds Training.
+- Header: photo, name, member code, status badge, current plan and end date, dues amount, assigned trainer. Call and WhatsApp buttons next to the phone number.
+- Primary actions: 2-tier mobile grid (`Renew` + `Collect payment` on Row 1, `Training` + `More` menu on Row 2); single horizontal row on desktop.
+- Tabs: Overview, Memberships, Payments, Attendance, Notes (plus Training link).
 - Phone: tabs scroll horizontally. Desktop: two columns, details on the left, tabs on the right.
 
 ## Tabs
@@ -33,7 +33,7 @@ The single place to see everything about one member and to act on their membersh
 | More: Show QR | Full-screen QR of `memberCode`, used by `08-attendance.md` |
 | More: Share reminder | Builds the reminder text and opens WhatsApp (same builder as `13-reminders.md`) |
 | More: Share portal link (phase 3) | Creates or shows the link for `22-member-portal.md` |
-| More: Delete member | Owner only. Soft delete with confirmation |
+| More: Delete member | Owner or Manager (`DELETE /api/members/:id`). Soft delete with confirmation and audit log |
 | Invoice row | `12-invoices.md` detail |
 
 ## API

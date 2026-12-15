@@ -71,7 +71,7 @@ export async function POST(
         isLowStock: product.stock <= product.lowStockLevel,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/products/[id]/stock error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to adjust stock" } },

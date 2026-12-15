@@ -12,11 +12,12 @@ export async function GET() {
   try {
     await connectDB();
 
-    let [user, gym, branches] = await Promise.all([
+    const [user, existingGym, branches] = await Promise.all([
       User.findById(auth.userId).select("-passwordHash"),
       Gym.findById(auth.gymId),
       Branch.find({ gymId: auth.gymId }),
     ]);
+    let gym = existingGym;
 
     if (!user) {
       return NextResponse.json(

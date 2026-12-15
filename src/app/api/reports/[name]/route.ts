@@ -10,6 +10,7 @@ import {
   Plan,
 } from "@/models";
 import { getStartOfDay, getEndOfDay, formatDate } from "@/lib/dates";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(
   req: NextRequest,
@@ -44,7 +45,10 @@ export async function GET(
     const searchParams = req.nextUrl.searchParams;
     const fromStr = searchParams.get("from");
     const toStr = searchParams.get("to");
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const [branchId, deletedMemberIds] = await Promise.all([
+      resolveBranchScope(auth, searchParams),
+      getDeletedMemberIds(auth.gymId),
+    ]);
 
     const fromDate = fromStr ? getStartOfDay(fromStr) : getStartOfDay(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
     const toDate = toStr ? getEndOfDay(toStr) : getEndOfDay(new Date());
@@ -52,9 +56,14 @@ export async function GET(
     const scope: Record<string, unknown> = { gymId: auth.gymId };
     if (branchId) scope.branchId = branchId;
 
+    const activeRefScope: Record<string, unknown> = {
+      ...scope,
+      memberId: { $nin: deletedMemberIds },
+    };
+
     if (reportName === "daily_collection") {
       const payments = await Payment.find({
-        ...scope,
+        ...activeRefScope,
         isVoid: false,
         receivedAt: { $gte: fromDate, $lte: toDate },
       }).sort({ receivedAt: -1 });
@@ -87,7 +96,7 @@ export async function GET(
 
     if (reportName === "expiring") {
       const memberships = await Membership.find({
-        ...scope,
+        ...activeRefScope,
         endDate: { $gte: fromDate, $lte: toDate },
       })
         .populate("memberId", "name phone memberCode")
@@ -118,7 +127,7 @@ export async function GET(
 
     if (reportName === "dues") {
       const invoices = await Invoice.find({
-        ...scope,
+        ...activeRefScope,
         balance: { $gt: 0 },
         status: { $ne: "void" },
       })
@@ -173,7 +182,7 @@ export async function GET(
 
     if (reportName === "revenue_by_plan") {
       const memberships = await Membership.find({
-        ...scope,
+        ...activeRefScope,
         createdAt: { $gte: fromDate, $lte: toDate },
       });
 
@@ -198,7 +207,7 @@ export async function GET(
 
     if (reportName === "attendance_summary") {
       const attendance = await Attendance.find({
-        ...scope,
+        ...activeRefScope,
         checkInAt: { $gte: fromDate, $lte: toDate },
       });
 

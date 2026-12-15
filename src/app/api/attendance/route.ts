@@ -5,6 +5,7 @@ import { Attendance, Member, Membership, Invoice } from "@/models";
 import { attendanceCheckInSchema } from "@/lib/validation";
 import { getStartOfDay, getEndOfDay } from "@/lib/dates";
 import { resolveEffectiveMembershipStatus } from "@/lib/status";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth();
@@ -17,7 +18,8 @@ export async function GET(req: NextRequest) {
 
     const searchParams = req.nextUrl.searchParams;
     const dateStr = searchParams.get("date") || new Date().toISOString();
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const branchId = await resolveBranchScope(auth, searchParams);
+    const deletedMemberIds = await getDeletedMemberIds(auth.gymId);
 
     const dayStart = getStartOfDay(dateStr);
     const dayEnd = getEndOfDay(dateStr);
@@ -25,6 +27,7 @@ export async function GET(req: NextRequest) {
     const query: Record<string, unknown> = {
       gymId: auth.gymId,
       checkInAt: { $gte: dayStart, $lte: dayEnd },
+      memberId: { $nin: deletedMemberIds },
     };
 
     if (branchId) query.branchId = branchId;
@@ -33,6 +36,7 @@ export async function GET(req: NextRequest) {
     if (auth.role === "trainer") {
       const myMembers = await Member.find({
         gymId: auth.gymId,
+        isDeleted: false,
         $or: [
           { trainerId: auth.userId },
           { trainerId: null },
@@ -75,7 +79,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;

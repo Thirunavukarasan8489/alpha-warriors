@@ -89,7 +89,10 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
-    loadDashboard();
+    const t = setTimeout(() => {
+      void loadDashboard();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   if (loading) {
@@ -109,7 +112,7 @@ export default function DashboardPage() {
       <div className="p-8 text-center bg-white rounded-2xl border border-gray-200 space-y-3">
         <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
         <h3 className="font-bold text-gray-900">Failed to load dashboard</h3>
-        <p className="text-sm text-gray-500">{error || "Something went wrong"}</p>
+        <p className="text-sm text-gray-600">{error || "Something went wrong"}</p>
         <button
           type="button"
           onClick={loadDashboard}
@@ -163,7 +166,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">Create Membership Plans</h4>
-                  <p className="text-xs text-gray-500">Configure prices for monthly, quarterly, or yearly packages.</p>
+                  <p className="text-xs text-gray-600">Configure prices for monthly, quarterly, or yearly packages.</p>
                 </div>
               </div>
               <Link
@@ -186,7 +189,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">Add Your First Member</h4>
-                  <p className="text-xs text-gray-500">Enroll a member with phone number, photo, and plan.</p>
+                  <p className="text-xs text-gray-600">Enroll a member with phone number, photo, and plan.</p>
                 </div>
               </div>
               <Link
@@ -209,7 +212,7 @@ export default function DashboardPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">Record First Payment</h4>
-                  <p className="text-xs text-gray-500">Collect dues via Cash or UPI and share WhatsApp receipt.</p>
+                  <p className="text-xs text-gray-600">Collect dues via Cash or UPI and share WhatsApp receipt.</p>
                 </div>
               </div>
               <Link
@@ -274,7 +277,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Assigned Athletes
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center font-bold">
@@ -284,7 +287,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-gray-900 group-hover:text-red-600 transition">
                 {data.stats.newMembersMonth || 0}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 View trainee list <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -295,7 +298,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Check-ins Today
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -305,7 +308,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-gray-900 group-hover:text-red-600 transition">
                 {data.stats.checkInsToday}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 Attendance log <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -316,7 +319,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Expiring in 7 Days
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -326,7 +329,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-amber-600">
                 {data.stats.expiringIn7Days}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 View expiring <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -337,17 +340,17 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   New This Week
                 </span>
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
                   <Sparkles className="w-4 h-4" />
                 </div>
               </div>
               <div className="text-lg sm:text-2xl font-black text-emerald-700">
                 {data.stats.newMembersWeek}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 Recent trainees <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -360,17 +363,17 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Monthly Collection
                 </span>
-                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
                   <Wallet className="w-4 h-4" />
                 </div>
               </div>
               <div className="text-lg sm:text-2xl font-black text-gray-900 group-hover:text-red-600 transition">
                 <MoneyText paise={data.stats.monthCollection ?? data.stats.todayCollection} />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 Tap for transactions <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -381,7 +384,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Check-ins Today
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -391,7 +394,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-gray-900 group-hover:text-red-600 transition">
                 {data.stats.checkInsToday}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 Attendance log <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -402,7 +405,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Expiring in 7 Days
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -412,7 +415,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-amber-600">
                 {data.stats.expiringIn7Days}
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 View expiring list <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -423,7 +426,7 @@ export default function DashboardPage() {
               className="p-4 bg-white rounded-2xl border border-gray-200/80 shadow-xs hover:shadow-md hover:border-red-200 transition group"
             >
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                <span className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   Total Dues
                 </span>
                 <div className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -433,7 +436,7 @@ export default function DashboardPage() {
               <div className="text-lg sm:text-2xl font-black text-rose-600">
                 <MoneyText paise={data.stats.duesTotal} />
               </div>
-              <p className="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+              <p className="text-[10px] text-gray-600 mt-1 flex items-center gap-1">
                 View unpaid dues <ArrowRight className="w-2.5 h-2.5" />
               </p>
             </Link>
@@ -449,7 +452,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-extrabold text-sm text-gray-900">Revenue (Last 6 Months)</h3>
-                <p className="text-[11px] text-gray-400">Monthly collection trend</p>
+                <p className="text-[11px] text-gray-600">Monthly collection trend</p>
               </div>
               <Link href="/reports" className="text-xs text-red-600 font-bold hover:underline">
                 View Reports
@@ -471,7 +474,7 @@ export default function DashboardPage() {
                         style={{ height: `${heightPercent}%` }}
                         className="w-full max-w-[42px] bg-gradient-to-t from-red-700 to-rose-500 rounded-t-lg group-hover:from-red-800 group-hover:to-rose-600 transition shadow-xs"
                       />
-                      <span className="text-[11px] font-semibold text-gray-500 mt-2">
+                      <span className="text-[11px] font-semibold text-gray-600 mt-2">
                         {item.month}
                       </span>
                     </div>
@@ -525,7 +528,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-extrabold text-sm text-gray-900">Expiring Soon</h3>
-              <p className="text-[11px] text-gray-400">Athletes needing renewal within 7 days</p>
+              <p className="text-[11px] text-gray-600">Athletes needing renewal within 7 days</p>
             </div>
             <Link href="/members?status=expiring" className="text-xs font-bold text-red-600 hover:underline">
               View All
@@ -533,7 +536,7 @@ export default function DashboardPage() {
           </div>
 
           {data.expiringSoonList.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400">
+            <div className="py-8 text-center text-xs text-gray-600">
               No memberships expiring in the next 7 days 🎉
             </div>
           ) : (
@@ -553,7 +556,7 @@ export default function DashboardPage() {
                       <p className="text-xs font-bold text-gray-900 truncate hover:text-red-600 transition">
                         {m.name}
                       </p>
-                      <p className="text-[11px] text-gray-400 truncate">
+                      <p className="text-[11px] text-gray-600 truncate">
                         {m.planName} • Ends <DateText date={m.endDate} />
                       </p>
                     </div>
@@ -578,7 +581,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-extrabold text-sm text-gray-900">Recent Collections</h3>
-                <p className="text-[11px] text-gray-400">Last 5 payments recorded</p>
+                <p className="text-[11px] text-gray-600">Last 5 payments recorded</p>
               </div>
               <Link href="/payments" className="text-xs font-bold text-red-600 hover:underline">
                 View All
@@ -586,7 +589,7 @@ export default function DashboardPage() {
             </div>
 
           {data.recentPayments.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400">
+            <div className="py-8 text-center text-xs text-gray-600">
               No payments recorded yet.
             </div>
           ) : (
@@ -601,7 +604,7 @@ export default function DashboardPage() {
                       <p className="text-xs font-bold text-gray-900 truncate">
                         {p.member?.name || "Member"}
                       </p>
-                      <div className="flex items-center gap-1 text-[11px] text-gray-400">
+                      <div className="flex items-center gap-1 text-[11px] text-gray-600">
                         <Clock className="w-3 h-3" />
                         <DateText date={p.receivedAt} type="time" />
                         <span>•</span>
@@ -614,7 +617,7 @@ export default function DashboardPage() {
                     <span className="text-xs font-black text-emerald-700">
                       <MoneyText paise={p.amount} />
                     </span>
-                    <p className="text-[10px] text-gray-400 font-mono">{p.paymentNumber}</p>
+                    <p className="text-[10px] text-gray-600 font-mono">{p.paymentNumber}</p>
                   </div>
                 </div>
               ))}
@@ -630,7 +633,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <h3 className="font-extrabold text-sm text-gray-900">Training Floor Desk</h3>
-                  <p className="text-[11px] text-gray-400">Coaching tools & athlete routines</p>
+                  <p className="text-[11px] text-gray-600">Coaching tools & athlete routines</p>
                 </div>
                 <div className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center font-bold">
                   <Dumbbell className="w-4 h-4" />
@@ -648,10 +651,10 @@ export default function DashboardPage() {
                       <p className="text-xs font-bold text-gray-900 group-hover:text-red-600 transition">
                         Update Weekly Workouts
                       </p>
-                      <p className="text-[10px] text-gray-400">Configure exercises, sets, and reps</p>
+                      <p className="text-[10px] text-gray-600">Configure exercises, sets, and reps</p>
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-red-600 transition" />
+                  <ArrowRight className="w-3.5 h-3.5 text-gray-600 group-hover:text-red-600 transition" />
                 </Link>
 
                 <Link
@@ -659,15 +662,15 @@ export default function DashboardPage() {
                   className="p-3 bg-gray-50 hover:bg-emerald-50/50 rounded-xl border border-gray-100 flex items-center justify-between transition group"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-4 h-4 text-emerald-600" />
+                    <Sparkles className="w-4 h-4 text-emerald-700" />
                     <div>
                       <p className="text-xs font-bold text-gray-900 group-hover:text-emerald-700 transition">
                         Manage Nutrition Charts
                       </p>
-                      <p className="text-[10px] text-gray-400">Assign meal plans & target calories</p>
+                      <p className="text-[10px] text-gray-600">Assign meal plans & target calories</p>
                     </div>
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-emerald-600 transition" />
+                  <ArrowRight className="w-3.5 h-3.5 text-gray-600 group-hover:text-emerald-700 transition" />
                 </Link>
               </div>
             </div>

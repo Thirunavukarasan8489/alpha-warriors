@@ -97,7 +97,7 @@ export default function SalesPage() {
   const [guestPhone, setGuestPhone] = useState("");
   const [selectedMember, setSelectedMember] = useState<{ id: string; name: string; phone: string; code: string } | null>(null);
   const [memberSearchQuery, setMemberSearchQuery] = useState("");
-  const [memberResults, setMemberResults] = useState<any[]>([]);
+  const [memberResults, setMemberResults] = useState<{ id: string; name: string; phone: string; memberCode: string }[]>([]);
   const [discountRupees, setDiscountRupees] = useState("");
   const [paymentSplitRows, setPaymentSplitRows] = useState<SplitModeRow[]>([
     { mode: "cash", amount: 0 },
@@ -175,26 +175,35 @@ export default function SalesPage() {
   };
 
   useEffect(() => {
-    if (activeTab === "pos" || activeTab === "products") {
-      loadProducts();
-    }
-    if (activeTab === "history") {
-      loadSales();
-    }
+    const t = setTimeout(() => {
+      if (activeTab === "pos" || activeTab === "products") {
+        void loadProducts();
+      }
+      if (activeTab === "history") {
+        void loadSales();
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeTab]);
 
   // Search Members for Member Customer
   useEffect(() => {
+    let cancelled = false;
     if (customerType === "member" && memberSearchQuery.trim().length >= 2) {
       fetch(`/api/members?search=${encodeURIComponent(memberSearchQuery)}&limit=5`)
         .then((res) => res.json())
         .then((data) => {
-          if (data.data) setMemberResults(data.data);
+          if (!cancelled && data.data) setMemberResults(data.data);
         })
         .catch(() => {});
     } else {
-      setMemberResults([]);
+      Promise.resolve().then(() => {
+        if (!cancelled) setMemberResults([]);
+      });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [customerType, memberSearchQuery]);
 
   // Cart Calculations
@@ -203,11 +212,13 @@ export default function SalesPage() {
   const cartTotal = Math.max(0, cartSubtotal - discountPaise);
 
   // Keep single payment row synced by default if not manually edited
-  useEffect(() => {
+  const [prevCartTotal, setPrevCartTotal] = useState(cartTotal);
+  if (prevCartTotal !== cartTotal) {
+    setPrevCartTotal(cartTotal);
     if (paymentSplitRows.length === 1) {
       setPaymentSplitRows([{ mode: paymentSplitRows[0].mode, amount: cartTotal }]);
     }
-  }, [cartTotal]);
+  }
 
   const addToCart = (product: ProductItem) => {
     if (product.stock <= 0) {
@@ -482,7 +493,7 @@ export default function SalesPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -492,7 +503,7 @@ export default function SalesPage() {
               <ShoppingBag className="w-6 h-6 text-red-600" />
               Store POS & Merchandise
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">
               Sell supplements, apparel & equipment to members and walk-ins
             </p>
           </div>
@@ -519,7 +530,7 @@ export default function SalesPage() {
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
-            <History className="w-3.5 h-3.5 text-gray-500" />
+            <History className="w-3.5 h-3.5 text-gray-600" />
             Sales History
           </button>
           <button
@@ -530,7 +541,7 @@ export default function SalesPage() {
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
-            <Package className="w-3.5 h-3.5 text-gray-500" />
+            <Package className="w-3.5 h-3.5 text-gray-600" />
             Products & Stock
           </button>
         </div>
@@ -542,7 +553,7 @@ export default function SalesPage() {
           {/* Left Column: Product Selection Grid (7 cols) */}
           <div className="lg:col-span-7 space-y-4">
             <div className="relative">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-gray-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search products by name or category..."
@@ -559,7 +570,7 @@ export default function SalesPage() {
               <div className="p-12 text-center bg-white rounded-2xl border border-gray-200">
                 <Package className="w-10 h-10 text-gray-300 mx-auto mb-2" />
                 <p className="font-bold text-gray-800 text-sm">No products in inventory</p>
-                <p className="text-xs text-gray-500 mt-1">Switch to &apos;Products & Stock&apos; tab to add items.</p>
+                <p className="text-xs text-gray-600 mt-1">Switch to &apos;Products & Stock&apos; tab to add items.</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -572,12 +583,12 @@ export default function SalesPage() {
                         key={product.id}
                         onClick={() => addToCart(product)}
                         className={`p-3.5 rounded-xl border bg-white flex flex-col justify-between transition cursor-pointer select-none hover:shadow-md hover:border-red-500/50 ${
-                          product.stock <= 0 ? "opacity-50 pointer-events-none" : ""
+                          product.stock <= 0 ? "bg-gray-100 border-gray-200 pointer-events-none" : ""
                         }`}
                       >
                         <div>
                           <div className="flex items-start justify-between gap-1">
-                            <span className="text-[10px] font-extrabold uppercase tracking-wide text-gray-400">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wide text-gray-600">
                               {product.category}
                             </span>
                             {product.isLowStock && (
@@ -595,7 +606,7 @@ export default function SalesPage() {
                           <span className="font-extrabold text-sm text-red-600">
                             {formatPaise(product.price)}
                           </span>
-                          <span className="text-[11px] font-semibold text-gray-500">
+                          <span className="text-[11px] font-semibold text-gray-600">
                             Stock: {product.stock}
                           </span>
                         </div>
@@ -623,7 +634,7 @@ export default function SalesPage() {
                 {cart.length > 0 && (
                   <button
                     onClick={() => setCart([])}
-                    className="text-xs text-gray-400 hover:text-red-600 font-bold"
+                    className="text-xs text-gray-600 hover:text-red-600 font-bold"
                   >
                     Clear All
                   </button>
@@ -633,7 +644,7 @@ export default function SalesPage() {
               {/* Cart Items List */}
               <div className="divide-y divide-gray-100 max-h-56 overflow-y-auto no-scrollbar py-2">
                 {cart.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-gray-400">
+                  <div className="py-8 text-center text-xs text-gray-600">
                     Your cart is empty. Click any product to add.
                   </div>
                 ) : (
@@ -641,7 +652,7 @@ export default function SalesPage() {
                     <div key={item.product.id} className="py-2.5 flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-xs text-gray-900 truncate">{item.product.name}</p>
-                        <p className="text-[11px] text-gray-500">
+                        <p className="text-[11px] text-gray-600">
                           {formatPaise(item.product.price)} each
                         </p>
                       </div>
@@ -662,7 +673,7 @@ export default function SalesPage() {
                         </button>
                         <button
                           onClick={() => removeFromCart(item.product.id)}
-                          className="p-1 text-gray-400 hover:text-red-600 ml-1"
+                          className="p-1 text-gray-600 hover:text-red-600 ml-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -687,7 +698,7 @@ export default function SalesPage() {
                       type="button"
                       onClick={() => setCustomerType("guest")}
                       className={`px-2.5 py-1 rounded-md transition ${
-                        customerType === "guest" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500"
+                        customerType === "guest" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-600"
                       }`}
                     >
                       Walk-in Guest
@@ -696,7 +707,7 @@ export default function SalesPage() {
                       type="button"
                       onClick={() => setCustomerType("member")}
                       className={`px-2.5 py-1 rounded-md transition ${
-                        customerType === "member" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-500"
+                        customerType === "member" ? "bg-white text-gray-900 shadow-2xs" : "text-gray-600"
                       }`}
                     >
                       Member
@@ -765,7 +776,7 @@ export default function SalesPage() {
                                 className="p-2 text-xs hover:bg-gray-50 cursor-pointer border-b border-gray-50 last:border-none flex items-center justify-between"
                               >
                                 <span className="font-bold text-gray-900">{m.name}</span>
-                                <span className="text-gray-500 font-medium">{m.memberCode}</span>
+                                <span className="text-gray-600 font-medium">{m.memberCode}</span>
                               </div>
                             ))}
                           </div>
@@ -778,10 +789,11 @@ export default function SalesPage() {
                 {/* Discount */}
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs font-bold text-gray-600 flex items-center gap-1">
-                    <Tag className="w-3.5 h-3.5 text-gray-400" /> Discount (₹)
+                    <Tag className="w-3.5 h-3.5 text-gray-600" /> Discount (₹)
                   </span>
                   <input
                     type="number"
+                    aria-label="Discount in rupees"
                     min="0"
                     placeholder="0"
                     value={discountRupees}
@@ -812,7 +824,7 @@ export default function SalesPage() {
                 <span className="font-bold">{formatPaise(cartSubtotal)}</span>
               </div>
               {discountPaise > 0 && (
-                <div className="flex items-center justify-between text-xs text-emerald-600">
+                <div className="flex items-center justify-between text-xs text-emerald-700">
                   <span>Discount:</span>
                   <span className="font-bold">-{formatPaise(discountPaise)}</span>
                 </div>
@@ -848,7 +860,7 @@ export default function SalesPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-gray-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search sales by #SALE number or customer..."
@@ -890,11 +902,11 @@ export default function SalesPage() {
                       >
                         <td className="px-4 py-3">
                           <p className="font-black text-gray-900">{sale.saleNumber}</p>
-                          <p className="text-[11px] text-gray-400">{formatDate(sale.createdAt)}</p>
+                          <p className="text-[11px] text-gray-600">{formatDate(sale.createdAt)}</p>
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-bold text-gray-900">{sale.customer.name}</p>
-                          <p className="text-[11px] text-gray-400">{sale.customer.phone || "No phone"}</p>
+                          <p className="text-[11px] text-gray-600">{sale.customer.phone || "No phone"}</p>
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-medium text-gray-800 line-clamp-1">
@@ -905,7 +917,7 @@ export default function SalesPage() {
                           {formatPaise(sale.total)}
                         </td>
                         {canSeeCostAndProfit && (
-                          <td className="px-4 py-3 text-right font-bold text-emerald-600">
+                          <td className="px-4 py-3 text-right font-bold text-emerald-700">
                             {sale.profit !== undefined ? formatPaise(sale.profit) : "—"}
                           </td>
                         )}
@@ -924,7 +936,7 @@ export default function SalesPage() {
                           {sale.customer.phone && (
                             <button
                               onClick={() => handleShareReceiptWhatsApp(sale)}
-                              className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
+                              className="p-1.5 text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
                               title="Share receipt via WhatsApp"
                             >
                               <MessageCircle className="w-4 h-4" />
@@ -958,7 +970,7 @@ export default function SalesPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-gray-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search products..."
@@ -1006,12 +1018,12 @@ export default function SalesPage() {
                   {products.map((product) => (
                     <tr key={product.id} className="hover:bg-gray-50 transition">
                       <td className="px-4 py-3 font-bold text-gray-900">{product.name}</td>
-                      <td className="px-4 py-3 text-gray-500">{product.category}</td>
+                      <td className="px-4 py-3 text-gray-600">{product.category}</td>
                       <td className="px-4 py-3 text-right font-black text-gray-900">
                         {formatPaise(product.price)}
                       </td>
                       {canSeeCostAndProfit && (
-                        <td className="px-4 py-3 text-right font-medium text-gray-500">
+                        <td className="px-4 py-3 text-right font-medium text-gray-600">
                           {product.cost !== undefined ? formatPaise(product.cost) : "—"}
                         </td>
                       )}
@@ -1104,12 +1116,12 @@ export default function SalesPage() {
 
             <div className="p-5 space-y-4 text-xs">
               <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-900 flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
                 <span className="font-bold">Payment received and sale recorded!</span>
               </div>
 
               <div>
-                <p className="text-gray-500">Customer:</p>
+                <p className="text-gray-600">Customer:</p>
                 <p className="font-extrabold text-sm">{completedSale.customer.name}</p>
                 {completedSale.customer.phone && (
                   <p className="text-gray-600">{completedSale.customer.phone}</p>
@@ -1136,7 +1148,7 @@ export default function SalesPage() {
                 {completedSale.customer.phone && (
                   <button
                     onClick={() => handleShareReceiptWhatsApp(completedSale)}
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1.5 transition"
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center justify-center gap-1.5 transition"
                   >
                     <MessageCircle className="w-4 h-4" /> Share Receipt
                   </button>
@@ -1239,7 +1251,7 @@ export default function SalesPage() {
             </div>
 
             <form onSubmit={handleAdjustStock} className="p-4 space-y-3 text-xs">
-              <p className="text-gray-500">
+              <p className="text-gray-600">
                 Current stock: <strong className="text-gray-900">{stockAdjustProduct.stock}</strong>
               </p>
 
@@ -1334,6 +1346,7 @@ export default function SalesPage() {
                   Category
                 </label>
                 <select
+                  aria-label="Product category"
                   value={prodCategory}
                   onChange={(e) => setProdCategory(e.target.value)}
                   className="w-full px-3 py-2 text-sm rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-red-600"

@@ -20,9 +20,20 @@ import {
 import { formatPaise } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
 
+interface PortalData {
+  gym: { name: string; logo?: string };
+  member: { name: string; memberCode: string };
+  membership: { status: string; planName: string; daysLeft: number; endDate: string } | null;
+  dues: { hasDues: boolean; totalDuesPaise: number };
+  invoices: { id: string; invoiceNumber: string; date: string; total: number; balance: number; shareUrl?: string; shareToken?: string }[];
+  attendance: { monthlyCount: number; recent: { id: string; checkInAt: string }[] };
+  workoutPlan: { title?: string; notes?: string; days: { day: string; exercises: { name: string; sets: number | string; reps: number | string }[] }[] } | null;
+  dietPlan: { title?: string; notes?: string; meals: { time: string; items: string; calories?: number }[] } | null;
+}
+
 export default function MemberPortalPage() {
   const { token } = useParams<{ token: string }>();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"pass" | "workout" | "diet" | "invoices">("pass");
@@ -230,12 +241,12 @@ export default function MemberPortalPage() {
                 <span className="font-black text-base text-gray-900">{attendance.monthlyCount}</span>
               </div>
 
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Recent Check-ins</p>
+              <p className="text-[11px] font-bold text-gray-600 uppercase tracking-wider">Recent Check-ins</p>
               <div className="divide-y divide-gray-50 max-h-36 overflow-y-auto no-scrollbar text-xs">
                 {attendance.recent.length === 0 ? (
-                  <p className="py-2 text-gray-400 italic">No check-ins logged yet.</p>
+                  <p className="py-2 text-gray-600 italic">No check-ins logged yet.</p>
                 ) : (
-                  attendance.recent.map((a: any) => (
+                  attendance.recent.map((a) => (
                     <div key={a.id} className="py-1.5 flex justify-between text-gray-700">
                       <span>{formatDate(a.checkInAt)}</span>
                       <span className="font-medium text-gray-500">
@@ -262,16 +273,16 @@ export default function MemberPortalPage() {
             </div>
 
             {!workoutPlan || workoutPlan.days?.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-6">
+              <p className="text-xs text-gray-600 text-center py-6">
                 Your trainer has not assigned a workout plan yet.
               </p>
             ) : (
               <div className="space-y-3">
-                {workoutPlan.days.map((d: any, idx: number) => (
+                {workoutPlan.days.map((d, idx) => (
                   <div key={idx} className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-2">
                     <h4 className="font-bold text-xs text-gray-900">{d.day}</h4>
                     <div className="space-y-1.5">
-                      {d.exercises?.map((ex: any, eIdx: number) => (
+                      {d.exercises?.map((ex, eIdx) => (
                         <div key={eIdx} className="bg-white p-2 rounded-lg border border-gray-100 text-xs flex justify-between">
                           <span className="font-bold text-gray-800">{ex.name}</span>
                           <span className="text-gray-500">
@@ -300,12 +311,12 @@ export default function MemberPortalPage() {
             </div>
 
             {!dietPlan || dietPlan.meals?.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-6">
+              <p className="text-xs text-gray-600 text-center py-6">
                 No diet chart assigned yet. Ask your coach for your personalized plan.
               </p>
             ) : (
               <div className="space-y-3">
-                {dietPlan.meals.map((m: any, idx: number) => (
+                {dietPlan.meals.map((m, idx) => (
                   <div key={idx} className="p-3.5 bg-gray-50 rounded-xl border border-gray-200/80 space-y-1 text-xs">
                     <div className="flex items-center justify-between">
                       <h4 className="font-extrabold text-gray-900">{m.time}</h4>
@@ -331,14 +342,14 @@ export default function MemberPortalPage() {
             </h3>
 
             {invoices.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-6">No invoices on file.</p>
+              <p className="text-xs text-gray-600 text-center py-6">No invoices on file.</p>
             ) : (
               <div className="divide-y divide-gray-100">
-                {invoices.map((inv: any) => (
+                {invoices.map((inv) => (
                   <div key={inv.id} className="py-2.5 flex items-center justify-between text-xs">
                     <div>
                       <p className="font-black text-gray-900">{inv.invoiceNumber}</p>
-                      <p className="text-[11px] text-gray-400">{formatDate(inv.date)}</p>
+                      <p className="text-[11px] text-gray-600">{formatDate(inv.date)}</p>
                     </div>
 
                     <div className="text-right flex items-center gap-3">

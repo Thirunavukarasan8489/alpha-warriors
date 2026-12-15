@@ -13,11 +13,13 @@ interface FloatingActionButtonProps {
 export function FloatingActionButton({ userRole = "owner", onCollectPaymentClick }: FloatingActionButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
 
-  // Close FAB when the route changes
-  useEffect(() => {
+  // Close FAB when the route changes (adjust state during render without effect cascades)
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setIsOpen(false);
-  }, [pathname]);
+  }
 
   // Close FAB on ESC key
   useEffect(() => {
@@ -85,8 +87,8 @@ export function FloatingActionButton({ userRole = "owner", onCollectPaymentClick
               }}
               className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white text-gray-900 shadow-xl border border-gray-100 hover:bg-gray-50 transition-all text-xs sm:text-sm font-bold group pointer-events-auto cursor-pointer"
             >
-              <span className="group-hover:text-emerald-600 transition">Collect Payment</span>
-              <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span className="group-hover:text-emerald-700 transition">Collect Payment</span>
+              <div className="w-8 h-8 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center">
                 <CreditCard className="w-4 h-4" />
               </div>
             </button>

@@ -38,35 +38,48 @@ export async function POST(
 
     await connectDB();
 
-    const payment = await Payment.findOne({ _id: id, gymId: auth.gymId });
-    if (!payment) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Payment not found" } },
-        { status: 404 }
-      );
-    }
+    // 1. Atomic mark-as-void (prevents concurrent double-void)
+    const payment = await Payment.findOneAndUpdate(
+      { _id: id, gymId: auth.gymId, isVoid: false },
+      {
+        $set: {
+          isVoid: true,
+          voidReason: parsed.data.reason,
+          voidAt: new Date(),
+          voidBy: auth.userId as unknown as import("mongoose").Types.ObjectId,
+        },
+      },
+      { new: true }
+    );
 
-    if (payment.isVoid) {
+    if (!payment) {
+      const existing = await Payment.findOne({ _id: id, gymId: auth.gymId }).select("isVoid").lean();
+      if (!existing) {
+        return NextResponse.json(
+          { error: { code: "NOT_FOUND", message: "Payment not found" } },
+          { status: 404 }
+        );
+      }
       return NextResponse.json(
         { error: { code: "BAD_REQUEST", message: "This payment has already been voided" } },
         { status: 400 }
       );
     }
 
-    // 1. Mark payment as void
-    payment.isVoid = true;
-    payment.voidReason = parsed.data.reason;
-    payment.voidAt = new Date();
-    payment.voidBy = auth.userId as unknown as import("mongoose").Types.ObjectId;
-    await payment.save();
-
-    // 2. Restore invoice balance
-    const invoice = await Invoice.findById(payment.invoiceId);
-    if (invoice) {
-      invoice.paidAmount = Math.max(0, invoice.paidAmount - payment.amount);
-      invoice.balance = invoice.totalAmount - invoice.paidAmount;
-      invoice.status = invoice.paidAmount === 0 ? "unpaid" : "partial";
-      await invoice.save();
+    // 2. Atomically restore invoice balance
+    let invoice = null;
+    if (payment.invoiceId) {
+      invoice = await Invoice.findOneAndUpdate(
+        { _id: payment.invoiceId, gymId: auth.gymId },
+        { $inc: { paidAmount: -payment.amount, balance: payment.amount } },
+        { new: true }
+      );
+      if (invoice) {
+        invoice.paidAmount = Math.max(0, invoice.paidAmount);
+        invoice.balance = Math.max(0, invoice.totalAmount - invoice.paidAmount);
+        invoice.status = invoice.paidAmount === 0 ? "unpaid" : invoice.balance === 0 ? "paid" : "partial";
+        await invoice.save();
+      }
     }
 
     // 3. Write audit log

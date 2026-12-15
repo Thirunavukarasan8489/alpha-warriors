@@ -101,7 +101,10 @@ export default function ExpensesPage() {
   };
 
   useEffect(() => {
-    loadExpenses();
+    const t = setTimeout(() => {
+      void loadExpenses();
+    }, 0);
+    return () => clearTimeout(t);
   }, [currentMonth, selectedCategory]);
 
   const handleOpenAdd = () => {
@@ -156,8 +159,8 @@ export default function ExpensesPage() {
       toast(editingExpense ? "Expense updated!" : "Expense recorded!", "success");
       setShowModal(false);
       loadExpenses();
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -174,8 +177,8 @@ export default function ExpensesPage() {
       toast("Expense removed", "success");
       setExpenseToDelete(null);
       loadExpenses();
-    } catch (err: any) {
-      toast(err.message || "Failed to delete expense", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Failed to delete expense", "error");
     }
   };
 
@@ -186,7 +189,7 @@ export default function ExpensesPage() {
           <ShieldAlert className="w-6 h-6" />
         </div>
         <h2 className="text-lg font-black text-gray-900">Access Restricted</h2>
-        <p className="text-xs text-gray-500 max-w-sm mx-auto">
+        <p className="text-xs text-gray-600 max-w-sm mx-auto">
           Expenses and profitability accounting are restricted to Gym Owners and Managers.
         </p>
       </div>
@@ -201,7 +204,7 @@ export default function ExpensesPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -211,7 +214,7 @@ export default function ExpensesPage() {
               <TrendingDown className="w-6 h-6 text-red-600" />
               Gym Expenses
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Record facility overheads, utilities, maintenance, and equipment purchases
             </p>
           </div>
@@ -243,6 +246,7 @@ export default function ExpensesPage() {
             <span className="text-xs text-slate-400 font-medium">Select Month:</span>
             <input
               type="month"
+              aria-label="Select expense month"
               value={currentMonth}
               onChange={(e) => setCurrentMonth(e.target.value)}
               className="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold rounded-xl px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-500"
@@ -320,12 +324,12 @@ export default function ExpensesPage() {
                     <span className="capitalize px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-700">
                       {exp.category}
                     </span>
-                    <span className="text-[11px] text-gray-400">
+                    <span className="text-[11px] text-gray-600">
                       <DateText date={exp.date} />
                     </span>
                   </div>
                   {exp.note && <p className="text-xs text-gray-800 font-medium">{exp.note}</p>}
-                  <p className="text-[10px] text-gray-400">Logged by {exp.createdByName}</p>
+                  <p className="text-[10px] text-gray-600">Logged by {exp.createdByName}</p>
                 </div>
 
                 <div className="text-right space-y-2">
@@ -338,7 +342,7 @@ export default function ExpensesPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenEdit(exp)}
-                        className="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition"
+                        className="p-1.5 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -359,7 +363,7 @@ export default function ExpensesPage() {
           {/* Desktop Table (768px and above) */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Category</th>
@@ -381,9 +385,9 @@ export default function ExpensesPage() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-gray-800">
-                      {exp.note || <span className="text-gray-400 italic">—</span>}
+                      {exp.note || <span className="text-gray-600 italic">—</span>}
                     </td>
-                    <td className="py-3.5 px-4 text-gray-500">{exp.createdByName}</td>
+                    <td className="py-3.5 px-4 text-gray-600">{exp.createdByName}</td>
                     <td className="py-3.5 px-4 text-right font-black text-gray-900 text-sm">
                       <MoneyText paise={exp.amount} />
                     </td>
@@ -393,7 +397,7 @@ export default function ExpensesPage() {
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(exp)}
-                            className="p-1.5 text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition"
+                            className="p-1.5 text-gray-600 hover:text-gray-900 rounded-lg hover:bg-gray-100 transition"
                             title="Edit"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -408,7 +412,7 @@ export default function ExpensesPage() {
                           </button>
                         </div>
                       ) : (
-                        <span className="text-[10px] font-semibold text-gray-400 bg-gray-100 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-semibold text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
                           Payroll
                         </span>
                       )}
@@ -448,6 +452,7 @@ export default function ExpensesPage() {
                 Category *
               </label>
               <select
+                aria-label="Expense category"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 capitalize"
@@ -466,7 +471,7 @@ export default function ExpensesPage() {
               Amount (₹) *
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 font-bold">
                 ₹
               </span>
               <input

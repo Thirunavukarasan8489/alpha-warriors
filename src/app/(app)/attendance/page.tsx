@@ -65,7 +65,13 @@ export default function AttendancePage() {
 
   // Search member to check in
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<{
+    id: string;
+    name: string;
+    memberCode: string;
+    phone: string;
+    displayStatus: string;
+  }[]>([]);
   const [checkingInId, setCheckingInId] = useState<string | null>(null);
   const [undoingId, setUndoingId] = useState<string | null>(null);
   const [isQrSubmitting, setIsQrSubmitting] = useState(false);
@@ -116,25 +122,34 @@ export default function AttendancePage() {
   };
 
   useEffect(() => {
-    if (activeTab === "today") {
-      loadTodayAttendance();
-    } else {
-      loadAbsentMembers();
-    }
+    const t = setTimeout(() => {
+      if (activeTab === "today") {
+        void loadTodayAttendance();
+      } else {
+        void loadAbsentMembers();
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeTab, selectedDate]);
 
   // Search members for quick check-in
   useEffect(() => {
+    let cancelled = false;
     if (searchQuery.trim().length >= 1) {
       fetch(`/api/members?search=${encodeURIComponent(searchQuery)}&limit=5`)
         .then((res) => res.json())
         .then((json) => {
-          if (json.data) setSearchResults(json.data);
+          if (!cancelled && json.data) setSearchResults(json.data);
         })
         .catch((e) => console.error(e));
     } else {
-      setSearchResults([]);
+      Promise.resolve().then(() => {
+        if (!cancelled) setSearchResults([]);
+      });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [searchQuery]);
 
   const handleCheckIn = async (memberId: string, force = false) => {
@@ -228,13 +243,14 @@ export default function AttendancePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Attendance</h1>
-          <p className="text-xs text-gray-500">Fast check-in and workout consistency tracking</p>
+          <p className="text-xs text-gray-600">Fast check-in and workout consistency tracking</p>
         </div>
 
         {/* Date Selector & QR Button */}
         <div className="flex items-center gap-2">
           <input
             type="date"
+            aria-label="Attendance date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
             className="px-3 py-1.5 text-xs font-semibold bg-white border border-gray-200 rounded-xl shadow-2xs focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -259,7 +275,7 @@ export default function AttendancePage() {
           className={`px-4 py-2 text-xs sm:text-sm font-bold border-b-2 transition ${
             activeTab === "today"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           Today&apos;s Check-ins ({attendanceRecords.length})
@@ -271,7 +287,7 @@ export default function AttendancePage() {
           className={`px-4 py-2 text-xs sm:text-sm font-bold border-b-2 transition ${
             activeTab === "missed"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           Missed 7+ Days
@@ -303,7 +319,7 @@ export default function AttendancePage() {
                       </div>
                       <div className="min-w-0">
                         <p className="font-bold text-gray-900 truncate">{m.name}</p>
-                        <p className="text-[11px] text-gray-400 font-mono">{m.memberCode} • {m.phone}</p>
+                        <p className="text-[11px] text-gray-600 font-mono">{m.memberCode} • {m.phone}</p>
                       </div>
                     </div>
 
@@ -335,7 +351,7 @@ export default function AttendancePage() {
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
               <h3 className="font-bold text-sm text-gray-900">Recorded Visits</h3>
-              <span className="text-xs text-gray-500 font-medium">
+              <span className="text-xs text-gray-600 font-medium">
                 {attendanceRecords.length} check-ins
               </span>
             </div>
@@ -371,10 +387,10 @@ export default function AttendancePage() {
                             {rec.member.name}
                           </Link>
                         ) : (
-                          <span className="text-gray-500 italic">Unknown / Deleted Member</span>
+                          <span className="text-gray-600 italic">Unknown / Deleted Member</span>
                         )}
 
-                        <div className="flex items-center gap-1.5 text-[11px] text-gray-400 mt-0.5">
+                        <div className="flex items-center gap-1.5 text-[11px] text-gray-600 mt-0.5">
                           <span className="font-mono">{rec.member?.memberCode}</span>
                           <span>•</span>
                           <span className="capitalize">{rec.source}</span>
@@ -418,7 +434,7 @@ export default function AttendancePage() {
           <div className="p-4 border-b border-gray-100 flex items-center justify-between">
             <div>
               <h3 className="font-bold text-sm text-gray-900">Missed Workouts (7+ Days)</h3>
-              <p className="text-[11px] text-gray-400">Active athletes who have not visited recently</p>
+              <p className="text-[11px] text-gray-600">Active athletes who have not visited recently</p>
             </div>
             <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
               {absentMembers.length} Members
@@ -453,7 +469,7 @@ export default function AttendancePage() {
                       >
                         {row.member.name}
                       </Link>
-                      <p className="text-[11px] text-gray-400 font-mono mt-0.5">
+                      <p className="text-[11px] text-gray-600 font-mono mt-0.5">
                         {row.member.memberCode} • {row.member.phone}
                       </p>
                       <p className="text-[11px] text-amber-600 font-semibold mt-0.5">

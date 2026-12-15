@@ -10,7 +10,7 @@ export async function POST(
 ) {
   const authResult = await requireAuth(["owner", "manager", "trainer", "receptionist"]);
   if ("response" in authResult) return authResult.response;
-  const { gymId } = authResult.auth;
+  const { gymId, role, userId } = authResult.auth;
   const { id } = await params;
 
   try {
@@ -20,6 +20,12 @@ export async function POST(
       return NextResponse.json(
         { error: { code: "NOT_FOUND", message: "Member not found" } },
         { status: 404 }
+      );
+    }
+    if (role === "trainer" && member.trainerId && member.trainerId.toString() !== userId) {
+      return NextResponse.json(
+        { error: { code: "FORBIDDEN", message: "You do not have access to this member" } },
+        { status: 403 }
       );
     }
 
@@ -48,7 +54,7 @@ export async function POST(
         },
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/members/[id]/parq-link error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to generate PAR-Q link" } },

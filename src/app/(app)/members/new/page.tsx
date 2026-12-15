@@ -55,7 +55,7 @@ function NewMemberForm() {
       .then((res) => res.json())
       .then((json) => {
         if (json.data) {
-          setTrainers(json.data.map((t: any) => ({ id: t.id, name: t.name })));
+          setTrainers((json.data as { id: string; name: string }[]).map((t) => ({ id: t.id, name: t.name })));
         }
       })
       .catch((err) => console.error("Error loading trainers:", err));
@@ -204,13 +204,13 @@ function NewMemberForm() {
       <div className="flex items-center gap-3">
         <Link
           href="/members"
-          className="p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
+          className="p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Add New Member</h1>
-          <p className="text-xs text-gray-500">Enroll an athlete and sell their first plan</p>
+          <p className="text-xs text-gray-600">Enroll an athlete and sell their first plan</p>
         </div>
       </div>
 
@@ -322,6 +322,7 @@ function NewMemberForm() {
                 Gender
               </label>
               <select
+                aria-label="Gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value as "male" | "female" | "other" | "prefer_not_to_say")}
                 className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:bg-white"
@@ -353,6 +354,7 @@ function NewMemberForm() {
                 Assigned Trainer (Optional)
               </label>
               <select
+                aria-label="Assigned trainer"
                 value={trainerId}
                 onChange={(e) => setTrainerId(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-600 focus:bg-white"
@@ -456,7 +458,7 @@ function NewMemberForm() {
               ) : null}
 
               {discountPaise > 0 && (
-                <div className="flex items-center justify-between text-emerald-600">
+                <div className="flex items-center justify-between text-emerald-700">
                   <span className="font-medium">Discount Applied:</span>
                   <span className="font-bold">-{formatPaise(discountPaise)}</span>
                 </div>
@@ -479,7 +481,7 @@ function NewMemberForm() {
           <div className="bg-white rounded-2xl p-5 sm:p-6 border border-gray-200/80 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-gray-100">
               <h2 className="font-extrabold text-sm text-gray-900 flex items-center gap-2">
-                <Check className="w-4 h-4 text-emerald-600" />
+                <Check className="w-4 h-4 text-emerald-700" />
                 3. First Payment
               </h2>
               <span className="text-xs font-bold text-rose-600">
@@ -550,7 +552,7 @@ export default function NewMemberPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="p-12 text-center text-sm font-semibold text-gray-500">
+        <div className="p-12 text-center text-sm font-semibold text-gray-600">
           Loading registration form...
         </div>
       }

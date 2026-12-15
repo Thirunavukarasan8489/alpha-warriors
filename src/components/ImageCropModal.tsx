@@ -65,20 +65,29 @@ export function ImageCropModal({
 
   // Load image when imageSrc changes
   useEffect(() => {
+    let cancelled = false;
     if (!imageSrc) {
-      setImage(null);
-      return;
+      Promise.resolve().then(() => {
+        if (!cancelled) setImage(null);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
 
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
+      if (cancelled) return;
       setImage(img);
       setZoom(1);
       setRotation(0);
       setOffset({ x: 0, y: 0 });
     };
     img.src = imageSrc;
+    return () => {
+      cancelled = true;
+    };
   }, [imageSrc]);
 
   // Compute base cover scale
@@ -306,7 +315,7 @@ export function ImageCropModal({
               <h3 className="font-extrabold text-sm sm:text-base text-gray-900 leading-tight">
                 Crop & Position Photo
               </h3>
-              <p className="text-[11px] text-gray-500 font-medium">
+              <p className="text-[11px] text-gray-600 font-medium">
                 Drag to align face • Pinch or slide to zoom
               </p>
             </div>
@@ -316,7 +325,7 @@ export function ImageCropModal({
             type="button"
             onClick={onCancel}
             disabled={processing}
-            className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer"
+            className="p-1.5 rounded-xl text-gray-600 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer"
             title="Cancel"
           >
             <X className="w-5 h-5" />
@@ -369,7 +378,7 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(1, z - 0.2))}
-              className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-lg transition"
+              className="p-1.5 text-gray-600 hover:text-red-600 hover:bg-gray-100 rounded-lg transition"
               title="Zoom out"
             >
               <ZoomOut className="w-4 h-4" />
@@ -388,13 +397,13 @@ export function ImageCropModal({
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(3, z + 0.2))}
-              className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-gray-100 rounded-lg transition"
+              className="p-1.5 text-gray-600 hover:text-red-600 hover:bg-gray-100 rounded-lg transition"
               title="Zoom in"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
 
-            <span className="text-[11px] font-mono font-bold text-gray-500 w-10 text-right">
+            <span className="text-[11px] font-mono font-bold text-gray-600 w-10 text-right">
               {zoom.toFixed(1)}x
             </span>
           </div>
@@ -416,7 +425,7 @@ export function ImageCropModal({
                 onClick={handleReset}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 active:bg-gray-100 transition"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-gray-500" />
+                <RotateCcw className="w-3.5 h-3.5 text-gray-600" />
                 <span>Reset</span>
               </button>
             </div>
@@ -426,7 +435,7 @@ export function ImageCropModal({
                 type="button"
                 onClick={onSkipCrop}
                 disabled={processing}
-                className="text-xs font-semibold text-gray-500 hover:text-gray-800 transition px-2 py-1"
+                className="text-xs font-semibold text-gray-600 hover:text-gray-800 transition px-2 py-1"
               >
                 Use Full Image
               </button>

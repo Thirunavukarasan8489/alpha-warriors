@@ -68,7 +68,7 @@ export function PlanPicker({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+      <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">
         Select Plan
       </label>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -94,7 +94,7 @@ export function PlanPicker({
               <div className="flex items-start justify-between">
                 <div>
                   <h4 className="font-bold text-sm text-gray-900">{plan.name}</h4>
-                  <p className="text-xs text-gray-500 mt-0.5">{plan.durationDays} days</p>
+                  <p className="text-xs text-gray-600 mt-0.5">{plan.durationDays} days</p>
                   {hasAdmissionFee ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-800 bg-amber-100/80 border border-amber-300 px-1.5 py-0.5 rounded-md mt-1.5">
                       + {formatPaise(plan.admissionFee!)} Admission
@@ -112,7 +112,7 @@ export function PlanPicker({
                   ) : null}
                 </div>
               </div>
-              <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
+              <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-600">
                 <span>Ends on:</span>
                 <span className="font-medium text-gray-600">{formatDate(calculatedEnd)}</span>
               </div>

@@ -2,16 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
 import { Invoice, Member } from "@/models";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
-
-  if (auth.role === "trainer") {
-    return NextResponse.json({ data: [] });
-  }
 
   try {
     await connectDB();
@@ -23,11 +20,13 @@ export async function GET(req: NextRequest) {
     const to = searchParams.get("to");
     const memberId = searchParams.get("memberId");
     const unpaidOnly = searchParams.get("unpaidOnly") === "true";
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const branchId = await resolveBranchScope(auth, searchParams);
+    const deletedMemberIds = await getDeletedMemberIds(auth.gymId);
 
     const query: Record<string, unknown> = {
       gymId: auth.gymId,
       status: { $ne: "void" },
+      memberId: { $nin: deletedMemberIds },
     };
 
     if (memberId) query.memberId = memberId;

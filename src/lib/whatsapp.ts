@@ -1,3 +1,5 @@
+import { sanitizePhone } from "./validation";
+
 /**
  * WhatsApp sharing helpers.
  * Note: Never sends messages automatically. It builds `wa.me` links so a user presses send.
@@ -8,12 +10,7 @@
  */
 export function cleanPhoneNumber(phone: string): string {
   if (!phone) return "";
-  let digits = phone.replace(/\D/g, "");
-  // If Indian 10-digit number without country code, add 91
-  if (digits.length === 10) {
-    digits = `91${digits}`;
-  }
-  return digits;
+  return sanitizePhone(phone);
 }
 
 /**

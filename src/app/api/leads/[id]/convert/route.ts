@@ -48,7 +48,7 @@ export async function POST(
 
     lead.status = "won";
     if (memberId) {
-      (lead as any).convertedMemberId = memberId;
+      lead.set("convertedMemberId", memberId);
     }
     await lead.save();
 
@@ -68,7 +68,7 @@ export async function POST(
         convertedMemberId: lead.convertedMemberId?.toString() || memberId,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/leads/[id]/convert error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to convert lead" } },

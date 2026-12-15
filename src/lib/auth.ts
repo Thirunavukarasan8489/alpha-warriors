@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 
 const JWT_SECRET = process.env.JWT_SECRET || "alpha-warriors-secure-secret-key-at-least-32-chars";
 const key = new TextEncoder().encode(JWT_SECRET);
-const COOKIE_NAME = "auth_session";
+export const COOKIE_NAME = "auth_session";
 
 export interface UserSessionPayload {
   userId: string;

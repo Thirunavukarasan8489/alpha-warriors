@@ -4,7 +4,11 @@ import { z } from "zod";
  * Helper to clean and format phone to 10/12-digit Indian phone
  */
 export function sanitizePhone(val: string): string {
-  let digits = val.replace(/\D/g, "");
+  let digits = String(val || "").replace(/\D/g, "");
+  // Strip leading trunk 0 on 11-digit Indian numbers (e.g. 09876543210 -> 9876543210)
+  if (digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
   if (digits.length === 10) {
     digits = `91${digits}`;
   }
@@ -17,13 +21,10 @@ export function sanitizePhone(val: string): string {
 export const phoneSchema = z
   .string()
   .min(10, "Phone number is too short")
-  .max(15, "Phone number is too long")
-  .transform((val) => {
-    let digits = val.replace(/\D/g, "");
-    if (digits.length === 10) {
-      digits = `91${digits}`;
-    }
-    return digits;
+  .max(18, "Phone number is too long")
+  .transform((val) => sanitizePhone(val))
+  .refine((digits) => digits.length >= 10 && digits.length <= 13, {
+    message: "Phone number must contain 10 to 13 digits",
   });
 
 export const loginSchema = z.object({

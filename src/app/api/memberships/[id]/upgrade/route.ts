@@ -65,75 +65,96 @@ export async function POST(
 
     const upgradeInvoiceAmount = Math.max(0, newPlan.price - creditAmount);
 
-    // End old membership today
-    oldMembership.status = "ended";
-    oldMembership.endDate = todayStart;
-    await oldMembership.save();
+    const prevOldStatus = oldMembership.status;
+    const prevOldEndDate = oldMembership.endDate;
+    let createdNewMembershipId: unknown = null;
+    let createdInvoiceId: unknown = null;
 
-    // Create new membership starting today
-    const newEndDate = addDays(todayStart, newPlan.durationDays);
-    const newMembership = await Membership.create({
-      gymId: auth.gymId,
-      branchId: auth.branchId,
-      memberId: oldMembership.memberId,
-      planId: newPlan._id,
-      planName: newPlan.name,
-      durationDays: newPlan.durationDays,
-      price: newPlan.price,
-      taxPercent: newPlan.taxPercent,
-      discount: creditAmount,
-      finalAmount: upgradeInvoiceAmount,
-      startDate: todayStart,
-      endDate: newEndDate,
-      status: "active",
-      notes: `Upgraded from ${oldMembership.planName} (credit: ₹${creditAmount / 100})`,
-    });
+    const rollbackUpgrade = async () => {
+      if (createdInvoiceId) await Invoice.deleteOne({ _id: createdInvoiceId }).catch(() => {});
+      if (createdNewMembershipId) await Membership.deleteOne({ _id: createdNewMembershipId }).catch(() => {});
+      await Membership.findByIdAndUpdate(id, {
+        status: prevOldStatus,
+        endDate: prevOldEndDate,
+      }).catch(() => {});
+    };
 
-    // Create invoice for difference
-    const invoiceNumber = `INV-${Date.now().toString().slice(-6)}`;
-    const invoice = await Invoice.create({
-      gymId: auth.gymId,
-      branchId: auth.branchId,
-      memberId: oldMembership.memberId,
-      membershipId: newMembership._id,
-      invoiceNumber,
-      totalAmount: upgradeInvoiceAmount,
-      paidAmount: 0,
-      balance: upgradeInvoiceAmount,
-      issueDate: todayStart,
-      status: upgradeInvoiceAmount === 0 ? "paid" : "unpaid",
-      items: [
-        {
-          description: `Upgrade to ${newPlan.name} (Credit: ₹${creditAmount / 100})`,
-          amount: upgradeInvoiceAmount,
+    try {
+      // End old membership today
+      oldMembership.status = "ended";
+      oldMembership.endDate = todayStart;
+      await oldMembership.save();
+
+      // Create new membership starting today
+      const newEndDate = addDays(todayStart, newPlan.durationDays);
+      const newMembership = await Membership.create({
+        gymId: auth.gymId,
+        branchId: auth.branchId,
+        memberId: oldMembership.memberId,
+        planId: newPlan._id,
+        planName: newPlan.name,
+        durationDays: newPlan.durationDays,
+        price: newPlan.price,
+        taxPercent: newPlan.taxPercent,
+        discount: creditAmount,
+        finalAmount: upgradeInvoiceAmount,
+        startDate: todayStart,
+        endDate: newEndDate,
+        status: "active",
+        notes: `Upgraded from ${oldMembership.planName} (credit: ₹${creditAmount / 100})`,
+      });
+      createdNewMembershipId = newMembership._id;
+
+      // Create invoice for difference
+      const invoiceNumber = `INV-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+      const invoice = await Invoice.create({
+        gymId: auth.gymId,
+        branchId: auth.branchId,
+        memberId: oldMembership.memberId,
+        membershipId: newMembership._id,
+        invoiceNumber,
+        totalAmount: upgradeInvoiceAmount,
+        paidAmount: 0,
+        balance: upgradeInvoiceAmount,
+        issueDate: todayStart,
+        status: upgradeInvoiceAmount === 0 ? "paid" : "unpaid",
+        items: [
+          {
+            description: `Upgrade to ${newPlan.name} (Credit: ₹${creditAmount / 100})`,
+            amount: upgradeInvoiceAmount,
+          },
+        ],
+      });
+      createdInvoiceId = invoice._id;
+
+      await AuditLog.create({
+        gymId: auth.gymId,
+        userId: auth.userId,
+        action: "UPGRADE_MEMBERSHIP",
+        targetType: "membership",
+        targetId: id,
+        reason: `Upgraded to plan: ${newPlan.name}`,
+        metadata: {
+          oldMembershipId: id,
+          newMembershipId: newMembership._id,
+          creditAmount,
+          invoiceId: invoice._id,
         },
-      ],
-    });
+      });
 
-    await AuditLog.create({
-      gymId: auth.gymId,
-      userId: auth.userId,
-      action: "UPGRADE_MEMBERSHIP",
-      targetType: "membership",
-      targetId: id,
-      reason: `Upgraded to plan: ${newPlan.name}`,
-      metadata: {
-        oldMembershipId: id,
-        newMembershipId: newMembership._id,
-        creditAmount,
-        invoiceId: invoice._id,
-      },
-    });
-
-    return NextResponse.json({
-      data: {
-        oldMembershipId: id,
-        newMembershipId: newMembership._id,
-        invoiceId: invoice._id,
-        creditAmount,
-        payableAmount: upgradeInvoiceAmount,
-      },
-    });
+      return NextResponse.json({
+        data: {
+          oldMembershipId: id,
+          newMembershipId: newMembership._id,
+          invoiceId: invoice._id,
+          creditAmount,
+          payableAmount: upgradeInvoiceAmount,
+        },
+      });
+    } catch (txErr) {
+      await rollbackUpgrade();
+      throw txErr;
+    }
   } catch (error) {
     console.error("Upgrade membership error:", error);
     return NextResponse.json(

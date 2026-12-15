@@ -28,15 +28,28 @@ export async function POST(
     }
 
     await connectDB();
-    const sale = await Sale.findOne({ _id: id, gymId });
-    if (!sale) {
-      return NextResponse.json(
-        { error: { code: "NOT_FOUND", message: "Sale record not found" } },
-        { status: 404 }
-      );
-    }
+    // Atomic mark-as-void to avoid concurrent double stock restoration
+    const sale = await Sale.findOneAndUpdate(
+      { _id: id, gymId, isVoid: false },
+      {
+        $set: {
+          isVoid: true,
+          voidReason: parsed.data.reason,
+          voidedAt: new Date(),
+          voidedBy: userId,
+        },
+      },
+      { new: true }
+    );
 
-    if (sale.isVoid) {
+    if (!sale) {
+      const existing = await Sale.findOne({ _id: id, gymId }).select("isVoid").lean();
+      if (!existing) {
+        return NextResponse.json(
+          { error: { code: "NOT_FOUND", message: "Sale record not found" } },
+          { status: 404 }
+        );
+      }
       return NextResponse.json(
         { error: { code: "CONFLICT", message: "This sale has already been voided" } },
         { status: 409 }
@@ -50,22 +63,15 @@ export async function POST(
       });
     }
 
-    // 2. Void linked payment
+    // 2. Void linked payment using exact PaymentSchema fields
     if (sale.paymentId) {
       await Payment.findByIdAndUpdate(sale.paymentId, {
         isVoid: true,
         voidReason: `Voided with POS Sale #${sale.saleNumber}: ${parsed.data.reason}`,
-        voidedAt: new Date(),
-        voidedBy: userId,
+        voidAt: new Date(),
+        voidBy: userId,
       });
     }
-
-    // 3. Mark sale as voided
-    sale.isVoid = true;
-    sale.voidReason = parsed.data.reason;
-    sale.voidedAt = new Date();
-    (sale as any).voidedBy = userId;
-    await sale.save();
 
     await AuditLog.create({
       gymId,
@@ -88,7 +94,7 @@ export async function POST(
         voidedAt: sale.voidedAt,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/sales/[id]/void error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to void sale" } },

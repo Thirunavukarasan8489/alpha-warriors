@@ -11,6 +11,7 @@ import {
   Plan,
 } from "@/models";
 import { getStartOfDay, getEndOfDay, getStartOfMonth, addDays } from "@/lib/dates";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth();
@@ -22,7 +23,10 @@ export async function GET(req: NextRequest) {
     await connectDB();
 
     const searchParams = req.nextUrl.searchParams;
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const [branchId, deletedMemberIds] = await Promise.all([
+      resolveBranchScope(auth, searchParams),
+      getDeletedMemberIds(auth.gymId),
+    ]);
 
     const gym = await Gym.findById(auth.gymId);
     const expiringSoonDays = gym?.settings?.expiringSoonDays || 7;
@@ -40,19 +44,24 @@ export async function GET(req: NextRequest) {
     // This month start (30 days ago)
     const monthStart = addDays(todayStart, -30);
 
-    // Base scoping
+    // Base scoping (branch + exclusion of soft-deleted members)
     const scopeQuery: Record<string, unknown> = { gymId: auth.gymId };
     if (branchId) scopeQuery.branchId = branchId;
+
+    const activeRefScope: Record<string, unknown> = {
+      ...scopeQuery,
+      memberId: { $nin: deletedMemberIds },
+    };
 
     // 1. Monthly collection (current calendar month) & Today's collection
     const [paymentsMonth, paymentsToday] = await Promise.all([
       Payment.find({
-        ...scopeQuery,
+        ...activeRefScope,
         isVoid: false,
         receivedAt: { $gte: currentMonthStart, $lte: todayEnd },
       }).select("amount"),
       Payment.find({
-        ...scopeQuery,
+        ...activeRefScope,
         isVoid: false,
         receivedAt: { $gte: todayStart, $lte: todayEnd },
       }).select("amount"),
@@ -70,13 +79,13 @@ export async function GET(req: NextRequest) {
 
     // 3. Check-ins today
     const checkInsTodayCount = await Attendance.countDocuments({
-      ...scopeQuery,
+      ...activeRefScope,
       checkInAt: { $gte: todayStart, $lte: todayEnd },
     });
 
     // 4. Expiring soon count and top 5 rows
     const expiringMemberships = await Membership.find({
-      ...scopeQuery,
+      ...activeRefScope,
       status: "active",
       endDate: { $gte: todayStart, $lte: sevenDaysLater },
     })
@@ -85,7 +94,7 @@ export async function GET(req: NextRequest) {
       .populate("memberId", "name phone memberCode photo");
 
     const expiringCount = await Membership.countDocuments({
-      ...scopeQuery,
+      ...activeRefScope,
       status: "active",
       endDate: { $gte: todayStart, $lte: sevenDaysLater },
     });
@@ -116,7 +125,7 @@ export async function GET(req: NextRequest) {
     let totalDues = 0;
     if (auth.role !== "trainer") {
       const unpaidInvoices = await Invoice.find({
-        ...scopeQuery,
+        ...activeRefScope,
         balance: { $gt: 0 },
         status: { $ne: "void" },
       }).select("balance");
@@ -126,7 +135,7 @@ export async function GET(req: NextRequest) {
     // 6. Recent 5 payments
     let recentPayments: unknown[] = [];
     if (auth.role !== "trainer") {
-      const recent = await Payment.find({ ...scopeQuery, isVoid: false })
+      const recent = await Payment.find({ ...activeRefScope, isVoid: false })
         .sort({ receivedAt: -1 })
         .limit(5)
         .populate("memberId", "name phone memberCode photo");
@@ -157,7 +166,7 @@ export async function GET(req: NextRequest) {
       sixMonthsAgo.setDate(1);
 
       const pastPayments = await Payment.find({
-        ...scopeQuery,
+        ...activeRefScope,
         isVoid: false,
         receivedAt: { $gte: getStartOfDay(sixMonthsAgo) },
       }).select("amount receivedAt");

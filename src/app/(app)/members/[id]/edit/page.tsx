@@ -35,7 +35,7 @@ export default function EditMemberPage() {
       .then((res) => res.json())
       .then((json) => {
         if (json.data) {
-          setTrainers(json.data.map((t: any) => ({ id: t.id, name: t.name })));
+          setTrainers((json.data as { id: string; name: string }[]).map((t) => ({ id: t.id, name: t.name })));
         }
       })
       .catch((err) => console.error("Error loading trainers:", err));
@@ -107,13 +107,13 @@ export default function EditMemberPage() {
       <div className="flex items-center gap-3">
         <Link
           href={`/members/${memberId}`}
-          className="p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
+          className="p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Edit Member</h1>
-          <p className="text-xs text-gray-500">Update personal profile and contact information</p>
+          <p className="text-xs text-gray-600">Update personal profile and contact information</p>
         </div>
       </div>
 
@@ -148,9 +148,9 @@ export default function EditMemberPage() {
                 type="text"
                 value={phone}
                 disabled
-                className="w-full px-3.5 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed font-medium"
+                className="w-full px-3.5 py-2.5 text-sm bg-gray-100 border border-gray-200 rounded-xl text-gray-600 cursor-not-allowed font-medium"
               />
-              <span className="text-[10px] text-gray-400">Phone cannot be edited after enrollment</span>
+              <span className="text-[10px] text-gray-600">Phone cannot be edited after enrollment</span>
             </div>
           </div>
 
@@ -198,6 +198,7 @@ export default function EditMemberPage() {
                 Gender
               </label>
               <select
+                aria-label="Gender"
                 value={gender}
                 onChange={(e) => setGender(e.target.value as "male" | "female" | "other" | "prefer_not_to_say")}
                 className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"
@@ -216,6 +217,7 @@ export default function EditMemberPage() {
                 Assigned Trainer
               </label>
               <select
+                aria-label="Assigned trainer"
                 value={trainerId}
                 onChange={(e) => setTrainerId(e.target.value)}
                 className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 focus:bg-white"

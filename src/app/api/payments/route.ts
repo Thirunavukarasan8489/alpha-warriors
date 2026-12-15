@@ -4,20 +4,13 @@ import { requireAuth } from "@/lib/rbac";
 import { Payment, Invoice, Member } from "@/models";
 import { collectPaymentSchema } from "@/lib/validation";
 import { getStartOfDay, getEndOfDay } from "@/lib/dates";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
-
-  // Trainer cannot see payments
-  if (auth.role === "trainer") {
-    return NextResponse.json(
-      { error: { code: "FORBIDDEN", message: "Trainers cannot view payments" } },
-      { status: 403 }
-    );
-  }
 
   try {
     await connectDB();
@@ -26,12 +19,14 @@ export async function GET(req: NextRequest) {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
     const mode = searchParams.get("mode");
-    const branchId = searchParams.get("branchId") || auth.branchId;
+    const branchId = await resolveBranchScope(auth, searchParams);
+    const deletedMemberIds = await getDeletedMemberIds(auth.gymId);
     const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
     const limit = Math.max(1, Math.min(100, parseInt(searchParams.get("limit") || "50", 10)));
 
     const query: Record<string, unknown> = {
       gymId: auth.gymId,
+      memberId: { $nin: deletedMemberIds },
     };
 
     if (branchId) {
@@ -103,7 +98,10 @@ export async function GET(req: NextRequest) {
               photo: (p.memberId as unknown as { photo?: string }).photo,
             }
           : null,
-        invoiceNumber: (p.invoiceId as unknown as { invoiceNumber?: string })?.invoiceNumber || "—",
+        saleId: p.saleId || null,
+        invoiceNumber: p.saleId
+          ? "POS Sale"
+          : (p.invoiceId as unknown as { invoiceNumber?: string })?.invoiceNumber || "—",
       })),
       totals: {
         totalReceived,
@@ -194,31 +192,69 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Atomic conditional decrement BEFORE creating payment to prevent concurrent overpayment (B-001)
+    const updatedInvoice = await Invoice.findOneAndUpdate(
+      {
+        _id: invoiceId,
+        gymId: auth.gymId,
+        status: { $ne: "void" },
+        balance: { $gte: amount },
+      },
+      {
+        $inc: { paidAmount: amount, balance: -amount },
+      },
+      { new: true }
+    );
+
+    if (!updatedInvoice) {
+      return NextResponse.json(
+        {
+          error: {
+            code: "CONFLICT",
+            message: "Payment rejected because the invoice balance changed concurrently or is insufficient.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+
+    updatedInvoice.status = updatedInvoice.balance === 0 ? "paid" : "partial";
+    await updatedInvoice.save();
+
     // Date: only owner and manager can backdate
     let finalReceivedDate = new Date();
     if (receivedAt && (auth.role === "owner" || auth.role === "manager")) {
       finalReceivedDate = new Date(receivedAt);
     }
 
-    const paymentNumber = `RCPT-${Date.now().toString().slice(-6)}`;
-    const payment = await Payment.create({
-      gymId: auth.gymId,
-      branchId: invoice.branchId || auth.branchId,
-      memberId,
-      invoiceId,
-      paymentNumber,
-      amount,
-      modes,
-      receivedAt: finalReceivedDate,
-      receivedBy: auth.userId,
-      notes,
-    });
-
-    // Update invoice
-    invoice.paidAmount += amount;
-    invoice.balance = Math.max(0, invoice.totalAmount - invoice.paidAmount);
-    invoice.status = invoice.balance === 0 ? "paid" : "partial";
-    await invoice.save();
+    const paymentNumber = `RCPT-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`;
+    let payment;
+    try {
+      payment = await Payment.create({
+        gymId: auth.gymId,
+        branchId: updatedInvoice.branchId || auth.branchId,
+        memberId,
+        invoiceId,
+        paymentNumber,
+        amount,
+        modes,
+        receivedAt: finalReceivedDate,
+        receivedBy: auth.userId,
+        notes,
+      });
+    } catch (createErr) {
+      // Compensating rollback if creating payment document fails
+      const rolledBack = await Invoice.findOneAndUpdate(
+        { _id: invoiceId, gymId: auth.gymId },
+        { $inc: { paidAmount: -amount, balance: amount } },
+        { new: true }
+      );
+      if (rolledBack) {
+        rolledBack.status = rolledBack.paidAmount === 0 ? "unpaid" : rolledBack.balance === 0 ? "paid" : "partial";
+        await rolledBack.save();
+      }
+      throw createErr;
+    }
 
     return NextResponse.json(
       {
@@ -226,8 +262,8 @@ export async function POST(req: NextRequest) {
           id: payment._id,
           paymentNumber: payment.paymentNumber,
           amount: payment.amount,
-          balanceRemaining: invoice.balance,
-          invoiceNumber: invoice.invoiceNumber,
+          balanceRemaining: updatedInvoice.balance,
+          invoiceNumber: updatedInvoice.invoiceNumber,
           receivedAt: payment.receivedAt,
         },
       },

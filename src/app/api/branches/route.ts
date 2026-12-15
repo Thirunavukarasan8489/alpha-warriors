@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get("activeOnly") === "true";
 
-    const query: Record<string, any> = { gymId };
+    const query: Record<string, unknown> = { gymId };
     if (activeOnly) {
       query.isActive = { $ne: false };
     }
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
         createdAt: b.createdAt,
       })),
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/branches error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch branches" } },
@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/branches error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to create branch" } },

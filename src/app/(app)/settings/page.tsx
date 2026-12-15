@@ -113,9 +113,9 @@ export default function SettingsPage() {
     validCount: number;
     invalidCount: number;
     errors: { row: number; name: string; phone: string; issue: string }[];
-    sampleValid?: any[];
+    sampleValid?: { name: string; phone: string; planName: string; paid: number }[];
   } | null>(null);
-  const [parsedRows, setParsedRows] = useState<any[]>([]);
+  const [parsedRows, setParsedRows] = useState<Record<string, string | undefined>[]>([]);
   const [importing, setImporting] = useState(false);
 
   const loadAllSettings = async () => {
@@ -172,7 +172,10 @@ export default function SettingsPage() {
   };
 
   useEffect(() => {
-    loadAllSettings();
+    const t = setTimeout(() => {
+      void loadAllSettings();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   // Save Gym / Billing Info
@@ -204,8 +207,8 @@ export default function SettingsPage() {
 
       window.dispatchEvent(new Event("auth-changed"));
       toast("Settings saved successfully!", "success");
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSaving(false);
     }
@@ -232,8 +235,8 @@ export default function SettingsPage() {
 
       window.dispatchEvent(new Event("auth-changed"));
       toast("Profile updated successfully!", "success");
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSavingProfile(false);
     }
@@ -254,8 +257,8 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error(json.error?.message || "Failed to save templates");
 
       toast("Message templates updated!", "success");
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSaving(false);
     }
@@ -284,8 +287,8 @@ export default function SettingsPage() {
 
       toast("Password updated successfully!", "success");
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSaving(false);
     }
@@ -327,7 +330,7 @@ export default function SettingsPage() {
       const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
       const rows = lines.slice(1).map((line) => {
         const parts = line.split(",").map((p) => p.trim());
-        const rowObj: any = {};
+        const rowObj: Record<string, string> = {};
         headers.forEach((h, idx) => {
           rowObj[h] = parts[idx] || "";
         });
@@ -387,8 +390,8 @@ export default function SettingsPage() {
       setParsedRows([]);
       setImportFile(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch (err: any) {
-      toast(err.message || "Import failed", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Import failed", "error");
     } finally {
       setImporting(false);
     }
@@ -415,7 +418,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+          className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
           title="Go back"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -424,7 +427,7 @@ export default function SettingsPage() {
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
             {currentUserRole === "owner" ? "Gym Settings & Configuration" : "Profile & Account Settings"}
           </h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-600">
             {currentUserRole === "owner"
               ? "Manage business credentials, billing parameters, reminder templates, and bulk data import"
               : "Update your profile details, upload your avatar, and manage account security"}
@@ -449,11 +452,11 @@ export default function SettingsPage() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id as any)}
+              onClick={() => setActiveTab(tab.id as "gym" | "billing" | "templates" | "import" | "account")}
               className={`px-4 py-2 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${
                 activeTab === tab.id
                   ? "border-red-600 text-red-600"
-                  : "border-transparent text-gray-500 hover:text-gray-900"
+                  : "border-transparent text-gray-600 hover:text-gray-900"
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -502,6 +505,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="Gym Name"
                     value={gymData.name}
                     onChange={(e) => setGymData({ ...gymData, name: e.target.value })}
                     required
@@ -515,6 +519,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="tel"
+                    aria-label="Phone Number"
                     value={gymData.phone}
                     onChange={(e) => setGymData({ ...gymData, phone: e.target.value })}
                     required
@@ -530,6 +535,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="email"
+                    aria-label="Email Address"
                     value={gymData.email || ""}
                     onChange={(e) => setGymData({ ...gymData, email: e.target.value })}
                     className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -542,6 +548,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="GSTIN"
                     value={gymData.gstin || ""}
                     onChange={(e) => setGymData({ ...gymData, gstin: e.target.value })}
                     placeholder="e.g. 07AAAAA0000A1Z5"
@@ -557,6 +564,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="State"
                     value={gymData.state || ""}
                     onChange={(e) => setGymData({ ...gymData, state: e.target.value })}
                     placeholder="e.g. Delhi, Maharashtra, Karnataka"
@@ -570,6 +578,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="Physical Address"
                     value={gymData.address || ""}
                     onChange={(e) => setGymData({ ...gymData, address: e.target.value })}
                     placeholder="Plot #, Street, City"
@@ -600,7 +609,7 @@ export default function SettingsPage() {
             </div>
           </form>
         ) : (
-          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-500 text-sm">
+          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-600 text-sm">
             <Loader2 className="w-5 h-5 animate-spin text-red-600" />
             <span>Loading gym profile...</span>
           </div>
@@ -623,6 +632,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="number"
+                    aria-label="Default GST Tax Percent"
                     min="0"
                     max="100"
                     value={gymData.settings?.defaultTaxPercent ?? 18}
@@ -638,7 +648,7 @@ export default function SettingsPage() {
                     }
                     className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-gray-600">
                     Applied as default when creating new membership plans
                   </span>
                 </div>
@@ -649,6 +659,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="number"
+                    aria-label="Expiring Soon Days"
                     min="1"
                     max="30"
                     value={gymData.settings?.expiringSoonDays ?? 7}
@@ -664,7 +675,7 @@ export default function SettingsPage() {
                     }
                     className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-gray-600">
                     Days before end date when &quot;Expiring Soon&quot; badge appears (default 7)
                   </span>
                 </div>
@@ -677,6 +688,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="Invoice Number Prefix"
                     value={gymData.settings?.invoicePrefix ?? "INV-"}
                     onChange={(e) =>
                       setGymData({
@@ -690,7 +702,7 @@ export default function SettingsPage() {
                     }
                     className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
                   />
-                  <span className="text-[10px] text-gray-400">e.g. INV- results in INV-0001</span>
+                  <span className="text-[10px] text-gray-600">e.g. INV- results in INV-0001</span>
                 </div>
 
                 <div>
@@ -699,6 +711,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="Member Code Prefix"
                     value={gymData.settings?.memberCodePrefix ?? "AW-"}
                     onChange={(e) =>
                       setGymData({
@@ -712,7 +725,7 @@ export default function SettingsPage() {
                     }
                     className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-mono uppercase"
                   />
-                  <span className="text-[10px] text-gray-400">e.g. AW- results in AW-1001</span>
+                  <span className="text-[10px] text-gray-600">e.g. AW- results in AW-1001</span>
                 </div>
               </div>
             </div>
@@ -738,7 +751,7 @@ export default function SettingsPage() {
             </div>
           </form>
         ) : (
-          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-500 text-sm">
+          <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-center py-12 gap-2 text-gray-600 text-sm">
             <Loader2 className="w-5 h-5 animate-spin text-red-600" />
             <span>Loading billing defaults...</span>
           </div>
@@ -751,7 +764,7 @@ export default function SettingsPage() {
           <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs space-y-5">
             <div>
               <h2 className="font-bold text-sm text-gray-900">WhatsApp Notification Templates</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-xs text-gray-600 mt-0.5">
                 Placeholders: <code className="bg-gray-100 px-1 py-0.5 rounded text-red-600">&#123;name&#125;</code>,{" "}
                 <code className="bg-gray-100 px-1 py-0.5 rounded text-red-600">&#123;plan&#125;</code>,{" "}
                 <code className="bg-gray-100 px-1 py-0.5 rounded text-red-600">&#123;endDate&#125;</code>,{" "}
@@ -767,6 +780,7 @@ export default function SettingsPage() {
               </label>
               <textarea
                 rows={2}
+                aria-label="Expiring Soon Reminder Template"
                 value={templates.expiringSoon}
                 onChange={(e) => setTemplates({ ...templates, expiringSoon: e.target.value })}
                 className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -779,6 +793,7 @@ export default function SettingsPage() {
               </label>
               <textarea
                 rows={2}
+                aria-label="Expired Membership Notice Template"
                 value={templates.expired}
                 onChange={(e) => setTemplates({ ...templates, expired: e.target.value })}
                 className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -791,6 +806,7 @@ export default function SettingsPage() {
               </label>
               <textarea
                 rows={2}
+                aria-label="Pending Dues Reminder Template"
                 value={templates.dues}
                 onChange={(e) => setTemplates({ ...templates, dues: e.target.value })}
                 className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -803,6 +819,7 @@ export default function SettingsPage() {
               </label>
               <textarea
                 rows={2}
+                aria-label="Missed Workout Reminder Template"
                 value={templates.absent}
                 onChange={(e) => setTemplates({ ...templates, absent: e.target.value })}
                 className="w-full px-3.5 py-2 text-xs sm:text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500"
@@ -839,7 +856,7 @@ export default function SettingsPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
               <div>
                 <h2 className="font-bold text-sm text-gray-900">Bulk Member Import</h2>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-gray-600">
                   Import hundreds of member records, past subscriptions, and balances via CSV
                 </p>
               </div>
@@ -859,7 +876,7 @@ export default function SettingsPage() {
               <FileSpreadsheet className="w-10 h-10 text-red-600 mx-auto" />
               <div>
                 <p className="text-sm font-bold text-gray-900">Select or drop CSV file here</p>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-gray-600 mt-0.5">
                   Safe import: duplicates are skipped and you see a preview before anything is saved
                 </p>
               </div>
@@ -892,11 +909,11 @@ export default function SettingsPage() {
               <div className="space-y-4 pt-4 border-t border-gray-100">
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <span className="text-[10px] text-gray-400 uppercase font-bold">Total Rows</span>
+                    <span className="text-[10px] text-gray-600 uppercase font-bold">Total Rows</span>
                     <p className="text-xl font-black text-gray-900">{previewResult.totalRows}</p>
                   </div>
                   <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
-                    <span className="text-[10px] text-emerald-600 uppercase font-bold">Valid Ready</span>
+                    <span className="text-[10px] text-emerald-700 uppercase font-bold">Valid Ready</span>
                     <p className="text-xl font-black text-emerald-700">{previewResult.validCount}</p>
                   </div>
                   <div className="p-3 bg-rose-50 rounded-xl border border-rose-100">
@@ -939,7 +956,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={handleCommitImport}
                     disabled={importing || previewResult.validCount === 0}
-                    className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
+                    className="inline-flex items-center justify-center gap-1.5 px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition touch-manipulation cursor-pointer"
                   >
                     {importing ? (
                       <>
@@ -998,6 +1015,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="text"
+                    aria-label="Full Name"
                     value={profileData.name}
                     onChange={(e) =>
                       setProfileData((prev) => (prev ? { ...prev, name: e.target.value } : null))
@@ -1013,6 +1031,7 @@ export default function SettingsPage() {
                   </label>
                   <input
                     type="email"
+                    aria-label="Profile Email Address"
                     value={profileData.email}
                     onChange={(e) =>
                       setProfileData((prev) => (prev ? { ...prev, email: e.target.value } : null))
@@ -1081,6 +1100,7 @@ export default function SettingsPage() {
               </label>
               <input
                 type="password"
+                aria-label="Current Password"
                 value={passwordForm.currentPassword}
                 onChange={(e) =>
                   setPasswordForm({ ...passwordForm, currentPassword: e.target.value })
@@ -1097,6 +1117,7 @@ export default function SettingsPage() {
                 </label>
                 <input
                   type="password"
+                  aria-label="New Password"
                   value={passwordForm.newPassword}
                   onChange={(e) =>
                     setPasswordForm({ ...passwordForm, newPassword: e.target.value })
@@ -1113,6 +1134,7 @@ export default function SettingsPage() {
                 </label>
                 <input
                   type="password"
+                  aria-label="Confirm New Password"
                   value={passwordForm.confirmPassword}
                   onChange={(e) =>
                     setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
@@ -1146,7 +1168,7 @@ export default function SettingsPage() {
           <div className="bg-white rounded-2xl p-6 border border-gray-200/80 shadow-xs flex items-center justify-between">
             <div>
               <h3 className="font-bold text-sm text-gray-900">Sign Out</h3>
-              <p className="text-xs text-gray-500">End your current session on this device</p>
+              <p className="text-xs text-gray-600">End your current session on this device</p>
             </div>
 
             <button

@@ -7,7 +7,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
@@ -51,21 +51,32 @@ export async function GET(
         items: invoice.items,
         shareToken: invoice.shareToken,
         member: invoice.memberId
-          ? {
-              id: (invoice.memberId as any)._id,
-              name: (invoice.memberId as any).name,
-              phone: (invoice.memberId as any).phone,
-              email: (invoice.memberId as any).email,
-              memberCode: (invoice.memberId as any).memberCode,
-              address: (invoice.memberId as any).address,
-              photo: (invoice.memberId as any).photo,
-            }
+          ? (() => {
+              const mem = invoice.memberId as unknown as {
+                _id: unknown;
+                name: string;
+                phone: string;
+                email?: string;
+                memberCode: string;
+                address?: string;
+                photo?: string;
+              };
+              return {
+                id: mem._id,
+                name: mem.name,
+                phone: mem.phone,
+                email: mem.email,
+                memberCode: mem.memberCode,
+                address: mem.address,
+                photo: mem.photo,
+              };
+            })()
           : null,
         payments: payments.map((p) => ({
           id: p._id,
           paymentNumber: p.paymentNumber,
           amount: p.amount,
-          mode: p.modes && p.modes.length > 0 ? p.modes.map((m: any) => m.mode).join(", ") : "cash",
+          mode: p.modes && p.modes.length > 0 ? p.modes.map((m) => m.mode).join(", ") : "cash",
           receivedAt: p.receivedAt,
           notes: p.notes,
           isVoid: p.isVoid,

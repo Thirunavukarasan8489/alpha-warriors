@@ -51,7 +51,7 @@ export async function PATCH(
     if (parsed.data.followUpDate !== undefined) {
       lead.followUpDate = parsed.data.followUpDate ? new Date(parsed.data.followUpDate) : undefined;
     }
-    if (parsed.data.assignedTo) (lead as any).assignedTo = parsed.data.assignedTo;
+    if (parsed.data.assignedTo) lead.set("assignedTo", parsed.data.assignedTo);
     if (parsed.data.status) lead.status = parsed.data.status;
     if (parsed.data.notes !== undefined) lead.notes = parsed.data.notes;
 
@@ -65,7 +65,7 @@ export async function PATCH(
         status: lead.status,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PATCH /api/leads/[id] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to update lead" } },
@@ -98,7 +98,7 @@ export async function DELETE(
     }
 
     return NextResponse.json({ data: { success: true } });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("DELETE /api/leads/[id] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to delete lead" } },

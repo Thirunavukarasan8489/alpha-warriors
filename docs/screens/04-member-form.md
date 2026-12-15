@@ -9,31 +9,31 @@
 Create or correct a member record. When creating, it can also sell the first plan and take the first payment in one go.
 
 ## Layout
-- Phone: bottom sheet or full-screen form with sticky Save bar. Desktop: side drawer or centred page.
-- Sections: Details, Plan (create only), First payment (create only).
+- Phone & Desktop: clean responsive flow with a non-sticky footer action bar (prevents overlaying plan selection).
+- Sections: Details (with client-side 800×800 canvas cropper), Plan (create only), First payment (create only).
 
 ## Fields
 | Field | Rules |
 | --- | --- |
-| Photo | Camera or upload, resized client-side before upload |
+| Photo | Camera or upload, interactive 800×800 cropper before upload (`JPEG`/`PNG`/`WEBP`/`GIF` <= 10MB) |
 | Name | Required |
-| Phone | Required. Digits with country code, unique per gym |
+| Phone | Required. Normalized to country-code digits (`sanitizePhone`, unique per gym) |
 | WhatsApp | "Same as phone" checkbox on by default |
 | Date of birth, gender, address, notes | Optional |
-| Trainer | Optional, only staff with the trainer role |
-| Plan | Required on create. Price and end date shown live: end date = start date + plan duration |
-| Start date | Defaults to today |
-| Discount | Optional amount, cannot exceed the price |
-| First payment | Optional amount and payment mode with split rows (same as `06-collect-payment.md`) |
+| Trainer | Optional, active staff with the trainer role |
+| Plan | Required on create (`"Admission"` cannot be created as a plan). For 1-month (30-day) plans, the plan's one-time `admissionFee` is automatically added (`Plan Price + Admission Fee - Discount`). End date = start date + plan duration |
+| Start date | Defaults to today (IST) |
+| Discount | Optional amount, cannot exceed `plan.price + admissionFee` |
+| First payment | Optional amount and split mode rows with two-way auto-sync helpers (`06-collect-payment.md`) |
 
 `memberCode` is generated automatically (prefix and next number per gym).
 
 ## Actions
 | Action | Result | API |
 | --- | --- | --- |
-| Save | Creates the member, and the membership, invoice and payment when filled, in one transaction. Then opens the profile | `POST /api/members` |
+| Save | Creates the member, and the membership, itemized invoice (membership + optional admission fee line), and payment when filled, with compensating rollback if any write fails. Then opens the profile | `POST /api/members` |
 | Save and collect payment | Saves, then opens `06-collect-payment.md` for the new invoice | same |
-| Save (edit) | Updates details only. Plan changes are done from the profile | `PATCH /api/members/:id` |
+| Save (edit) | Updates details only (including assigned trainer). Plan changes are done from the profile | `PATCH /api/members/:id` |
 
 ## Rules
 - Duplicate phone: inline error naming the existing member, with a link to their profile.
@@ -44,6 +44,6 @@ Create or correct a member record. When creating, it can also sell the first pla
 - **To:** `05-member-profile.md` after save, `06-collect-payment.md`.
 
 ## Done when
-- [x] A new member with plan and payment is created atomically or not at all.
+- [x] A new member with plan and payment is created atomically or rolled back cleanly on failure.
 - [x] Duplicate phones are blocked on the server, not just the form.
 - [x] Works with a phone camera for the photo.

@@ -61,7 +61,10 @@ export default function BranchesPage() {
   };
 
   useEffect(() => {
-    loadBranches();
+    const t = setTimeout(() => {
+      void loadBranches();
+    }, 0);
+    return () => clearTimeout(t);
   }, []);
 
   const openAddModal = () => {
@@ -186,7 +189,7 @@ export default function BranchesPage() {
               <Building2 className="w-6 h-6 text-red-600" />
               Branch Locations
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">
               Manage multi-location gym branches and location-scoped access
             </p>
           </div>
@@ -214,9 +217,9 @@ export default function BranchesPage() {
         <SkeletonList count={3} />
       ) : branches.length === 0 ? (
         <div className="p-12 text-center bg-white rounded-2xl border border-gray-200">
-          <Building2 className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+          <Building2 className="w-12 h-12 text-gray-600 mx-auto mb-3" />
           <h3 className="font-bold text-gray-900 text-base">No Branches Configured</h3>
-          <p className="text-xs text-gray-500 mt-1 max-w-sm mx-auto">
+          <p className="text-xs text-gray-600 mt-1 max-w-sm mx-auto">
             Add additional physical gym branches to enable multi-location tracking.
           </p>
         </div>
@@ -249,11 +252,11 @@ export default function BranchesPage() {
                     >
                       {b.isActive ? (
                         <>
-                          <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Active
+                          <CheckCircle2 className="w-3 h-3 text-emerald-700" /> Active
                         </>
                       ) : (
                         <>
-                          <XCircle className="w-3 h-3 text-gray-400" /> Inactive
+                          <XCircle className="w-3 h-3 text-gray-600" /> Inactive
                         </>
                       )}
                     </span>
@@ -261,7 +264,7 @@ export default function BranchesPage() {
 
                   <button
                     onClick={() => openEditModal(b)}
-                    className="p-2 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition"
+                    className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition"
                     title="Edit Branch"
                   >
                     <Edit2 className="w-4 h-4" />
@@ -270,11 +273,11 @@ export default function BranchesPage() {
 
                 <div className="mt-4 space-y-2 text-xs text-gray-600">
                   <div className="flex items-start gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0 mt-0.5" />
+                    <MapPin className="w-3.5 h-3.5 text-gray-600 shrink-0 mt-0.5" />
                     <span>{b.address || "No address specified"}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <Phone className="w-3.5 h-3.5 text-gray-600 shrink-0" />
                     <span>{b.phone || "No contact phone"}</span>
                   </div>
                 </div>
@@ -288,13 +291,13 @@ export default function BranchesPage() {
                     className={`font-bold transition ${
                       b.isActive
                         ? "text-red-600 hover:text-red-700"
-                        : "text-emerald-600 hover:text-emerald-700"
+                        : "text-emerald-700 hover:text-emerald-700"
                     }`}
                   >
                     {b.isActive ? "Deactivate Branch" : "Activate Branch"}
                   </button>
                 ) : (
-                  <span className="text-[11px] text-gray-400 font-semibold italic">
+                  <span className="text-[11px] text-gray-600 font-semibold italic">
                     Primary default location
                   </span>
                 )}

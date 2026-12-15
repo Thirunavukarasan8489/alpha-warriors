@@ -21,13 +21,13 @@ const AuditLogSchema = new Schema<IAuditLog>(
     action: { type: String, required: true },
     targetType: {
       type: String,
-      default: function (this: any) {
+      default: function (this: IAuditLog) {
         return this.resource || "system";
       },
     },
     targetId: {
       type: String,
-      default: function (this: any) {
+      default: function (this: IAuditLog) {
         return this.resourceId || "none";
       },
     },

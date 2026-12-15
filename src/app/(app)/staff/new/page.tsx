@@ -65,8 +65,8 @@ export default function NewStaffPage() {
 
       setCreatedStaff(json.data);
       toast("Staff account created successfully!", "success");
-    } catch (err: any) {
-      toast(err.message || "An error occurred", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "An error occurred", "error");
     } finally {
       setSubmitting(false);
     }
@@ -100,7 +100,7 @@ Please sign in at ${window.location.origin}/login and change your password in Se
       <div className="flex items-center gap-3">
         <Link
           href="/staff"
-          className="p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
+          className="p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
@@ -108,7 +108,7 @@ Please sign in at ${window.location.origin}/login and change your password in Se
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
             Add Staff Member
           </h1>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-600">
             Create staff credentials and set operational authorization
           </p>
         </div>
@@ -162,6 +162,7 @@ Please sign in at ${window.location.origin}/login and change your password in Se
               Assigned Role *
             </label>
             <select
+              aria-label="Staff role"
               value={formData.role}
               onChange={(e) => setFormData({ ...formData, role: e.target.value })}
               className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 font-semibold"
@@ -255,7 +256,7 @@ Please sign in at ${window.location.origin}/login and change your password in Se
               <button
                 type="button"
                 onClick={handleShareWhatsApp}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send via WhatsApp</span>

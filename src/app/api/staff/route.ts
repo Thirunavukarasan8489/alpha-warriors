@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
         email: u.email,
         role: u.role,
         isActive: u.isActive,
-        branches: (u.branchIds || []).map((b: any) => ({
+        branches: ((u.branchIds || []) as unknown as { _id: unknown; name: string }[]).map((b) => ({
           id: b._id,
           name: b.name,
         })),

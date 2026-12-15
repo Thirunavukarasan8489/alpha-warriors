@@ -65,7 +65,10 @@ export default function RemindersPage() {
   const [activeRowIndex, setActiveRowIndex] = useState(0);
 
   // Collect modal state
-  const [collectTarget, setCollectTarget] = useState<{ member: any; invoiceId?: string } | null>(null);
+  const [collectTarget, setCollectTarget] = useState<{
+    member: { id: string; name: string; phone: string; memberCode: string };
+    invoiceId?: string;
+  } | null>(null);
 
   const loadReminders = async () => {
     setLoading(true);
@@ -86,8 +89,11 @@ export default function RemindersPage() {
   };
 
   useEffect(() => {
-    loadReminders();
-    setActiveRowIndex(0);
+    const t = setTimeout(() => {
+      void loadReminders();
+      setActiveRowIndex(0);
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeTab]);
 
   const displayedItems = hideReminded ? items.filter((i) => !i.remindedToday) : items;
@@ -174,7 +180,7 @@ export default function RemindersPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -184,7 +190,7 @@ export default function RemindersPage() {
               <Bell className="w-6 h-6 text-red-600" />
               WhatsApp Reminders
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Send 1-tap polite notifications for expiring plans, renewals, and pending dues
             </p>
           </div>
@@ -194,7 +200,7 @@ export default function RemindersPage() {
           href="/settings"
           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl shadow-2xs transition self-start sm:self-auto"
         >
-          <Settings className="w-3.5 h-3.5 text-gray-500" />
+          <Settings className="w-3.5 h-3.5 text-gray-600" />
           <span>Edit Message Templates</span>
         </Link>
       </div>
@@ -208,7 +214,7 @@ export default function RemindersPage() {
             className={`px-3.5 py-2 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === "expiring"
                 ? "border-red-600 text-red-600"
-                : "border-transparent text-gray-500 hover:text-gray-900"
+                : "border-transparent text-gray-600 hover:text-gray-900"
             }`}
           >
             <span>Expiring Soon</span>
@@ -223,7 +229,7 @@ export default function RemindersPage() {
             className={`px-3.5 py-2 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === "expired"
                 ? "border-red-600 text-red-600"
-                : "border-transparent text-gray-500 hover:text-gray-900"
+                : "border-transparent text-gray-600 hover:text-gray-900"
             }`}
           >
             <span>Expired (Last 3d)</span>
@@ -238,7 +244,7 @@ export default function RemindersPage() {
             className={`px-3.5 py-2 text-xs sm:text-sm font-bold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === "dues"
                 ? "border-red-600 text-red-600"
-                : "border-transparent text-gray-500 hover:text-gray-900"
+                : "border-transparent text-gray-600 hover:text-gray-900"
             }`}
           >
             <span>Pending Dues</span>
@@ -264,7 +270,7 @@ export default function RemindersPage() {
       {displayedItems.length > 0 && activeRowIndex < displayedItems.length && (
         <div className="bg-slate-900 text-white rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-600/30 text-red-400 font-bold flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-red-600 text-white font-bold flex items-center justify-center shrink-0">
               {activeRowIndex + 1}
             </div>
             <div>
@@ -281,7 +287,7 @@ export default function RemindersPage() {
             <button
               type="button"
               onClick={() => handleShare(displayedItems[activeRowIndex], activeRowIndex)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send WhatsApp & Next</span>
@@ -305,7 +311,7 @@ export default function RemindersPage() {
         <SkeletonList count={4} />
       ) : displayedItems.length === 0 ? (
         <EmptyState
-          icon={<CheckCircle2 className="w-6 h-6 text-emerald-600" />}
+          icon={<CheckCircle2 className="w-6 h-6 text-emerald-700" />}
           title={
             hideReminded
               ? "All members reminded for today!"
@@ -340,7 +346,7 @@ export default function RemindersPage() {
                       >
                         {item.member.name}
                       </Link>
-                      <p className="text-[11px] text-gray-400 font-mono">
+                      <p className="text-[11px] text-gray-600 font-mono">
                         {item.member.memberCode} • {item.member.phone}
                       </p>
                     </div>
@@ -357,7 +363,7 @@ export default function RemindersPage() {
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
                   {item.type === "expiring" && (
                     <div>
-                      <span className="text-gray-500">{item.planName} • Ends: </span>
+                      <span className="text-gray-600">{item.planName} • Ends: </span>
                       <span className="font-bold text-red-600">
                         <DateText date={item.endDate!} /> ({item.daysLeft}d left)
                       </span>
@@ -366,7 +372,7 @@ export default function RemindersPage() {
 
                   {item.type === "expired" && (
                     <div>
-                      <span className="text-gray-500">{item.planName} • Expired: </span>
+                      <span className="text-gray-600">{item.planName} • Expired: </span>
                       <span className="font-bold text-gray-900">
                         <DateText date={item.endDate!} /> ({item.daysExpired}d ago)
                       </span>
@@ -375,7 +381,7 @@ export default function RemindersPage() {
 
                   {item.type === "dues" && (
                     <div>
-                      <span className="text-gray-500">Invoice {item.invoiceNumber} • </span>
+                      <span className="text-gray-600">Invoice {item.invoiceNumber} • </span>
                       <span className="font-black text-rose-600">
                         Due: <MoneyText paise={item.balance!} />
                       </span>
@@ -408,7 +414,7 @@ export default function RemindersPage() {
                     <button
                       type="button"
                       onClick={() => handleShare(item, idx)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-[11px] shadow-2xs transition"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-[11px] shadow-2xs transition"
                     >
                       <Send className="w-3 h-3" />
                       <span>Share</span>
@@ -422,7 +428,7 @@ export default function RemindersPage() {
           {/* Desktop Table (768px and above) */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Member</th>
                   <th className="py-3 px-4">Status & Details</th>
@@ -450,7 +456,7 @@ export default function RemindersPage() {
                           >
                             {item.member.name}
                           </Link>
-                          <p className="text-[11px] text-gray-400 font-mono">
+                          <p className="text-[11px] text-gray-600 font-mono">
                             {item.member.memberCode} • {item.member.phone}
                           </p>
                         </div>
@@ -470,7 +476,7 @@ export default function RemindersPage() {
                       {item.type === "expired" && (
                         <div>
                           <p className="font-bold text-gray-900">{item.planName}</p>
-                          <p className="text-[11px] text-gray-500">
+                          <p className="text-[11px] text-gray-600">
                             Ended on <DateText date={item.endDate!} /> ({item.daysExpired} days ago)
                           </p>
                         </div>
@@ -493,7 +499,7 @@ export default function RemindersPage() {
                             <CheckCircle2 className="w-3 h-3" />
                             Reminded
                           </span>
-                          <span className="text-[10px] text-gray-400 mt-0.5">
+                          <span className="text-[10px] text-gray-600 mt-0.5">
                             by {item.remindedByName || "Staff"}
                           </span>
                         </div>
@@ -529,7 +535,7 @@ export default function RemindersPage() {
                         <button
                           type="button"
                           onClick={() => handleShare(item, idx)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs transition"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>WhatsApp</span>

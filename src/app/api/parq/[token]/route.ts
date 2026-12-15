@@ -50,13 +50,13 @@ export async function GET(
         hasRisk: parq.hasRisk,
         completedAt: parq.completedAt,
         signatureName: parq.signatureName,
-        gymName: (parq.gymId as any)?.name || "Alpha Warriors",
-        memberName: (parq.memberId as any)?.name || "Warrior",
+        gymName: (parq.gymId as unknown as { name?: string } | null)?.name || "Alpha Warriors",
+        memberName: (parq.memberId as unknown as { name?: string } | null)?.name || "Warrior",
         questions: PARQ_QUESTIONS,
         answers: parq.answers,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/parq/[token] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to load questionnaire" } },
@@ -131,7 +131,7 @@ export async function POST(
           : "PAR-Q recorded. You are cleared for physical training.",
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("POST /api/parq/[token] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to submit questionnaire" } },

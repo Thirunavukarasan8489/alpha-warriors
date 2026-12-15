@@ -62,11 +62,14 @@ export default function StaffListPage() {
   };
 
   useEffect(() => {
-    loadStaff();
+    const t = setTimeout(() => {
+      void loadStaff();
+    }, 0);
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((d) => d.data?.user && setCurrentUser({ id: d.data.user.id, role: d.data.user.role }))
       .catch(() => {});
+    return () => clearTimeout(t);
   }, []);
 
   const canDeleteStaff = (target: StaffMember) => {
@@ -93,8 +96,8 @@ export default function StaffListPage() {
       toast(`Staff member ${staffToDelete.name} deleted successfully!`, "success");
       setStaffToDelete(null);
       loadStaff();
-    } catch (err: any) {
-      toast(err.message || "Failed to delete staff member", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Failed to delete staff member", "error");
     } finally {
       setIsDeleting(false);
     }
@@ -130,8 +133,8 @@ export default function StaffListPage() {
       setStaff((prev) =>
         prev.map((s) => (s.id === member.id ? { ...s, isActive: !s.isActive } : s))
       );
-    } catch (err: any) {
-      toast(err.message || "Failed to update staff status", "error");
+    } catch (err: unknown) {
+      toast((err as Error).message || "Failed to update staff status", "error");
     } finally {
       setTogglingId(null);
     }
@@ -145,7 +148,7 @@ export default function StaffListPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -155,7 +158,7 @@ export default function StaffListPage() {
               <Users className="w-6 h-6 text-red-600" />
               Staff & Access Management
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Create logins, assign operational roles, and manage front-desk permissions
             </p>
           </div>
@@ -196,7 +199,7 @@ export default function StaffListPage() {
                     </div>
                     <div>
                       <h3 className="font-bold text-sm text-gray-900">{u.name}</h3>
-                      <p className="text-[11px] text-gray-400 font-mono">{u.phone}</p>
+                      <p className="text-[11px] text-gray-600 font-mono">{u.phone}</p>
                     </div>
                   </div>
 
@@ -218,7 +221,7 @@ export default function StaffListPage() {
                 <div className="flex items-center justify-between text-xs pt-1 border-t border-gray-100">
                   <span
                     className={`font-semibold text-[11px] ${
-                      u.isActive ? "text-emerald-600" : "text-rose-600"
+                      u.isActive ? "text-emerald-700" : "text-rose-600"
                     }`}
                   >
                     {u.isActive ? "● Active Account" : "○ Deactivated"}
@@ -250,7 +253,7 @@ export default function StaffListPage() {
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Staff Member</th>
                   <th className="py-3 px-4">Role</th>
@@ -270,7 +273,7 @@ export default function StaffListPage() {
                         <div>
                           <p className="font-bold text-gray-900">{u.name}</p>
                           {u.branches && u.branches.length > 0 && (
-                            <p className="text-[10px] text-gray-400">
+                            <p className="text-[10px] text-gray-600">
                               {u.branches.map((b) => b.name).join(", ")}
                             </p>
                           )}
@@ -296,7 +299,7 @@ export default function StaffListPage() {
 
                     <td className="py-3.5 px-4">
                       <p className="font-mono text-gray-900">{u.phone}</p>
-                      {u.email && <p className="text-[11px] text-gray-400">{u.email}</p>}
+                      {u.email && <p className="text-[11px] text-gray-600">{u.email}</p>}
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
@@ -309,7 +312,7 @@ export default function StaffListPage() {
                             ? "cursor-default bg-emerald-50 text-emerald-700"
                             : u.isActive
                             ? "bg-emerald-50 text-emerald-700 hover:bg-rose-50 hover:text-rose-700"
-                            : "bg-gray-100 text-gray-500 hover:bg-emerald-50 hover:text-emerald-700"
+                            : "bg-gray-100 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700"
                         }`}
                         title={u.role === "owner" ? "Owner account cannot be modified" : "Click to toggle active status"}
                       >

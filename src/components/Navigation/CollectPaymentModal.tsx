@@ -67,11 +67,13 @@ export function CollectPaymentModal({
     phone: string;
   } | null>(null);
 
-  useEffect(() => {
+  const [prevPreselected, setPrevPreselected] = useState(preselectedMember);
+  if (prevPreselected !== preselectedMember) {
+    setPrevPreselected(preselectedMember);
     if (preselectedMember) {
       setMember(preselectedMember);
     }
-  }, [preselectedMember]);
+  }
 
   useEffect(() => {
     if (member) {
@@ -101,18 +103,24 @@ export function CollectPaymentModal({
 
   // Search members if no member preselected
   useEffect(() => {
+    let cancelled = false;
     if (!member && memberSearch.trim().length >= 1) {
       fetch(`/api/members?search=${encodeURIComponent(memberSearch)}&limit=5`)
         .then((res) => res.json())
         .then((data) => {
-          if (data.data) {
+          if (!cancelled && data.data) {
             setMemberResults(data.data);
           }
         })
         .catch((err) => console.error("Error searching members:", err));
     } else {
-      setMemberResults([]);
+      Promise.resolve().then(() => {
+        if (!cancelled) setMemberResults([]);
+      });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [memberSearch, member]);
 
   const handleInvoiceChange = (invId: string) => {
@@ -211,7 +219,7 @@ export function CollectPaymentModal({
       {receiptData ? (
         /* Receipt Step */
         <div className="space-y-5 text-center py-2">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-xs">
             <CheckCircle2 className="w-9 h-9" />
           </div>
 
@@ -219,26 +227,26 @@ export function CollectPaymentModal({
             <h3 className="text-xl font-extrabold text-gray-900">
               {formatPaise(receiptData.amount)}
             </h3>
-            <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider mt-1">
+            <p className="text-xs text-emerald-700 font-bold uppercase tracking-wider mt-1">
               Payment Completed
             </p>
           </div>
 
           <div className="bg-gray-50 rounded-2xl p-4 text-xs space-y-2 text-left border border-gray-200/80">
             <div className="flex justify-between py-1 border-b border-gray-100">
-              <span className="text-gray-500">Member:</span>
+              <span className="text-gray-600">Member:</span>
               <span className="font-semibold text-gray-900">{receiptData.memberName}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-gray-100">
-              <span className="text-gray-500">Receipt #:</span>
+              <span className="text-gray-600">Receipt #:</span>
               <span className="font-mono font-semibold text-gray-900">{receiptData.paymentNumber}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-gray-100">
-              <span className="text-gray-500">Invoice #:</span>
+              <span className="text-gray-600">Invoice #:</span>
               <span className="font-mono text-gray-700">{receiptData.invoiceNumber}</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-gray-500">Remaining Balance:</span>
+              <span className="text-gray-600">Remaining Balance:</span>
               <span className="font-bold text-rose-600">
                 {formatPaise(receiptData.balanceRemaining)}
               </span>
@@ -277,7 +285,7 @@ export function CollectPaymentModal({
           {/* Member Selection */}
           {!member ? (
             <div className="space-y-2">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 Select Member
               </label>
               <SearchBox
@@ -296,9 +304,9 @@ export function CollectPaymentModal({
                     >
                       <div>
                         <p className="font-bold text-gray-900">{m.name}</p>
-                        <p className="text-gray-500 font-mono text-[11px]">{m.phone}</p>
+                        <p className="text-gray-600 font-mono text-[11px]">{m.phone}</p>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-gray-400" />
+                      <ArrowRight className="w-4 h-4 text-gray-600" />
                     </button>
                   ))}
                 </div>
@@ -307,9 +315,9 @@ export function CollectPaymentModal({
           ) : (
             <div className="p-3 bg-gray-50 rounded-2xl flex items-center justify-between border border-gray-100">
               <div>
-                <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Member</span>
+                <span className="text-[10px] text-gray-600 uppercase font-bold tracking-wider">Member</span>
                 <h4 className="font-bold text-sm text-gray-900">{member.name}</h4>
-                <p className="text-xs text-gray-500">{member.phone}</p>
+                <p className="text-xs text-gray-600">{member.phone}</p>
               </div>
               {!preselectedMember && (
                 <button
@@ -326,7 +334,7 @@ export function CollectPaymentModal({
           {/* Invoice Selection */}
           {member && (
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">
                 Unpaid Invoice
               </label>
               {invoices.length === 0 ? (
@@ -355,14 +363,14 @@ export function CollectPaymentModal({
                         />
                         <div>
                           <p className="font-bold text-xs text-gray-900">{inv.invoiceNumber}</p>
-                          <p className="text-[11px] text-gray-400">{formatDate(inv.issueDate)}</p>
+                          <p className="text-[11px] text-gray-600">{formatDate(inv.issueDate)}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <span className="text-xs font-extrabold text-rose-600">
                           Due: {formatPaise(inv.balance)}
                         </span>
-                        <p className="text-[10px] text-gray-400">Total: {formatPaise(inv.totalAmount)}</p>
+                        <p className="text-[10px] text-gray-600">Total: {formatPaise(inv.totalAmount)}</p>
                       </div>
                     </label>
                   ))}
@@ -375,11 +383,11 @@ export function CollectPaymentModal({
           {selectedInv && (
             <>
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Amount to Collect (₹)
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 font-bold text-base">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600 font-bold text-base">
                     ₹
                   </span>
                   <input
@@ -393,7 +401,7 @@ export function CollectPaymentModal({
                     required
                   />
                 </div>
-                <p className="text-[11px] text-gray-400">
+                <p className="text-[11px] text-gray-600">
                   Maximum payable balance: {formatPaise(selectedInv.balance)}
                 </p>
               </div>
@@ -409,7 +417,7 @@ export function CollectPaymentModal({
               />
 
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Notes (Optional)
                 </label>
                 <input

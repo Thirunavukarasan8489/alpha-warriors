@@ -6,11 +6,47 @@ import { Printer, ShieldCheck, AlertCircle, Building2 } from "lucide-react";
 import { MoneyText } from "@/components/MoneyText";
 import { DateText } from "@/components/DateText";
 
+interface PublicInvoiceItem {
+  description: string;
+  amount: number;
+}
+
+interface PublicInvoicePayment {
+  paymentNumber: string;
+  amount: number;
+  mode: string;
+  receivedAt: string;
+}
+
+interface PublicInvoiceData {
+  invoiceNumber: string;
+  issueDate: string;
+  status: string;
+  totalAmount: number;
+  paidAmount: number;
+  balance: number;
+  gym?: {
+    name?: string;
+    address?: string;
+    phone?: string;
+    gstin?: string;
+    state?: string;
+  } | null;
+  member?: {
+    name: string;
+    memberCode: string;
+    phone: string;
+    address?: string;
+  } | null;
+  items?: PublicInvoiceItem[];
+  payments?: PublicInvoicePayment[];
+}
+
 export default function PublicInvoicePage() {
   const params = useParams();
   const token = params.token as string;
 
-  const [invoice, setInvoice] = useState<any>(null);
+  const [invoice, setInvoice] = useState<PublicInvoiceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,7 +85,7 @@ export default function PublicInvoicePage() {
             <AlertCircle className="w-8 h-8" />
           </div>
           <h2 className="text-xl font-black text-gray-900">Invoice Link Expired</h2>
-          <p className="text-xs text-gray-500 leading-relaxed">
+          <p className="text-xs text-gray-600 leading-relaxed">
             This invoice link is no longer valid or has been revoked by the gym management.
           </p>
         </div>
@@ -99,13 +135,13 @@ export default function PublicInvoicePage() {
             </div>
 
             <div className="sm:text-right">
-              <span className="text-xs uppercase tracking-widest font-black text-gray-400">
+              <span className="text-xs uppercase tracking-widest font-black text-gray-600">
                 Official Receipt
               </span>
               <p className="font-mono font-black text-xl text-gray-900 mt-0.5">
                 {invoice.invoiceNumber}
               </p>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-gray-600 mt-1">
                 Issued: <DateText date={invoice.issueDate} />
               </p>
               <span
@@ -124,20 +160,20 @@ export default function PublicInvoicePage() {
 
           {/* Member Details */}
           <div className="pb-6 border-b border-gray-100 text-xs">
-            <span className="font-bold text-gray-400 uppercase tracking-wider block mb-1">
+            <span className="font-bold text-gray-600 uppercase tracking-wider block mb-1">
               Receipt Issued To:
             </span>
             {invoice.member ? (
               <div className="space-y-0.5">
                 <p className="font-extrabold text-sm text-gray-900">{invoice.member.name}</p>
-                <p className="font-mono text-gray-500">Member ID: {invoice.member.memberCode}</p>
+                <p className="font-mono text-gray-600">Member ID: {invoice.member.memberCode}</p>
                 <p className="text-gray-600">Phone: {invoice.member.phone}</p>
                 {invoice.member.address && (
                   <p className="text-gray-600">{invoice.member.address}</p>
                 )}
               </div>
             ) : (
-              <p className="text-gray-500 italic">Member</p>
+              <p className="text-gray-600 italic">Member</p>
             )}
           </div>
 
@@ -152,7 +188,7 @@ export default function PublicInvoicePage() {
               </thead>
               <tbody className="divide-y divide-gray-100 font-medium text-gray-800">
                 {invoice.items && invoice.items.length > 0 ? (
-                  invoice.items.map((item: any, i: number) => (
+                  invoice.items.map((item, i) => (
                     <tr key={i}>
                       <td className="py-3 px-3 font-semibold">{item.description}</td>
                       <td className="py-3 px-3 text-right font-bold text-gray-900">
@@ -174,7 +210,7 @@ export default function PublicInvoicePage() {
 
           {/* Total Summary */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pt-4 border-t border-gray-200 text-xs">
-            <div className="text-gray-400 space-y-1">
+            <div className="text-gray-600 space-y-1">
               <p className="font-bold text-gray-700">Alpha Warriors Management</p>
               <p className="text-[11px]">Keep this receipt for membership entry and renewals.</p>
             </div>
@@ -208,20 +244,20 @@ export default function PublicInvoicePage() {
           {/* Payments Received History */}
           {invoice.payments && invoice.payments.length > 0 && (
             <div className="pt-6 border-t border-gray-200 space-y-3">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-gray-500">
+              <h3 className="font-bold text-xs uppercase tracking-wider text-gray-600">
                 Payment Transactions
               </h3>
               <div className="divide-y divide-gray-100 text-xs bg-gray-50/70 rounded-xl p-3">
-                {invoice.payments.map((p: any, i: number) => (
+                {invoice.payments.map((p, i) => (
                   <div key={i} className="py-2 flex items-center justify-between gap-2">
                     <div>
                       <span className="font-mono font-bold text-gray-900">
                         {p.paymentNumber}
                       </span>
-                      <span className="text-gray-400 mx-2">•</span>
+                      <span className="text-gray-600 mx-2">•</span>
                       <span className="capitalize font-semibold text-gray-700">{p.mode}</span>
-                      <span className="text-gray-400 mx-2">•</span>
-                      <DateText date={p.receivedAt} className="text-gray-500" />
+                      <span className="text-gray-600 mx-2">•</span>
+                      <DateText date={p.receivedAt} className="text-gray-600" />
                     </div>
                     <span className="font-black text-emerald-700">
                       <MoneyText paise={p.amount} />

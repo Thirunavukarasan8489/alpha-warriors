@@ -4,7 +4,7 @@ import { requireAuth } from "@/lib/rbac";
 import { Message } from "@/models";
 
 export async function POST(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;

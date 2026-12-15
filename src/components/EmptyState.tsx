@@ -28,7 +28,7 @@ export function EmptyState({
       </div>
       <h3 className="text-base font-semibold text-gray-900">{title}</h3>
       {description && (
-        <p className="mt-1 text-sm text-gray-500 max-w-sm">{description}</p>
+        <p className="mt-1 text-sm text-gray-600 max-w-sm">{description}</p>
       )}
       {action && (
         <button

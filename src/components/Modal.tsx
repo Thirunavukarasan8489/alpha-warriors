@@ -57,13 +57,13 @@ export function Modal({
           <div>
             <h2 className="text-lg font-bold text-gray-900">{title}</h2>
             {subtitle && (
-              <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>
+              <p className="text-xs text-gray-600 mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+            className="p-1.5 rounded-full text-gray-600 hover:text-gray-700 hover:bg-gray-100 transition"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />

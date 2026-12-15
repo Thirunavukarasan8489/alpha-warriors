@@ -7,20 +7,10 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
-
-  // Trainer role cannot see payments per AGENTS.md and screen 05
-  if (auth.role === "trainer") {
-    return NextResponse.json({
-      data: {
-        invoices: [],
-        payments: [],
-      },
-    });
-  }
 
   try {
     const { id } = await params;

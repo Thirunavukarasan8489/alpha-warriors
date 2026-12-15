@@ -11,17 +11,33 @@ import {
   FileCheck2,
 } from "lucide-react";
 
+interface ParqPayload {
+  isCompleted: boolean;
+  hasRisk: boolean;
+  completedAt?: string;
+  signatureName?: string;
+  gymName: string;
+  memberName: string;
+  questions: string[];
+}
+
+interface ParqSubmitted {
+  hasRisk: boolean;
+  completedAt?: string;
+  signatureName?: string;
+}
+
 export default function MemberParqPage() {
   const { token } = useParams<{ token: string }>();
   const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<ParqPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Form state
   const [answers, setAnswers] = useState<Record<number, boolean>>({});
   const [signatureName, setSignatureName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedResult, setSubmittedResult] = useState<any>(null);
+  const [submittedResult, setSubmittedResult] = useState<ParqSubmitted | null>(null);
 
   useEffect(() => {
     fetch(`/api/parq/${token}`)
@@ -65,7 +81,7 @@ export default function MemberParqPage() {
 
     setIsSubmitting(true);
     try {
-      const payloadAnswers = data.questions.map((_: any, idx: number) => ({
+      const payloadAnswers = data!.questions.map((_, idx) => ({
         questionIndex: idx,
         answer: !!answers[idx],
       }));
@@ -111,7 +127,7 @@ export default function MemberParqPage() {
         <div className="bg-white max-w-md w-full rounded-2xl p-6 border border-gray-200 text-center shadow-md">
           <AlertTriangle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
           <h2 className="text-lg font-black text-gray-900">Link Not Available</h2>
-          <p className="text-xs text-gray-500 mt-1 mb-4">{error}</p>
+          <p className="text-xs text-gray-600 mt-1 mb-4">{error}</p>
         </div>
       </div>
     );
@@ -138,7 +154,7 @@ export default function MemberParqPage() {
         <div className="bg-white rounded-2xl border border-gray-200/90 shadow-sm overflow-hidden">
           <div className="p-5 bg-slate-950 text-white flex items-center justify-between">
             <div>
-              <p className="text-[10px] text-gray-400 font-extrabold uppercase">Warrior Athlete</p>
+              <p className="text-[10px] text-gray-600 font-extrabold uppercase">Warrior Athlete</p>
               <h2 className="font-extrabold text-base">{data.memberName}</h2>
             </div>
             <HeartPulse className="w-6 h-6 text-red-500" />
@@ -150,9 +166,9 @@ export default function MemberParqPage() {
                 <FileCheck2 className="w-8 h-8" />
               </div>
               <h3 className="font-black text-lg text-gray-900">Questionnaire Completed</h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-600">
                 Digitally signed by <strong className="text-gray-800">{submittedResult.signatureName}</strong> on{" "}
-                {new Date(submittedResult.completedAt).toLocaleDateString()}
+                {submittedResult.completedAt ? new Date(submittedResult.completedAt).toLocaleDateString() : "today"}
               </p>
 
               {submittedResult.hasRisk ? (
@@ -173,7 +189,7 @@ export default function MemberParqPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5">
-              <p className="text-xs text-gray-500 leading-relaxed">
+              <p className="text-xs text-gray-600 leading-relaxed">
                 Please answer the following 7 readiness questions honestly to ensure your safety during physical training.
               </p>
 
@@ -234,7 +250,7 @@ export default function MemberParqPage() {
                   onChange={(e) => setSignatureName(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-600"
                 />
-                <p className="text-[11px] text-gray-400">
+                <p className="text-[11px] text-gray-600">
                   By typing your name and pressing submit, you affirm that your answers are truthful and accurate.
                 </p>
               </div>

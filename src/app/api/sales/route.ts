@@ -1,8 +1,11 @@
+import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Sale, Product, Payment, Member, AuditLog } from "@/models";
 import { requireAuth } from "@/lib/rbac";
 import { sanitizePhone } from "@/lib/validation";
+import { resolveBranchScope } from "@/lib/scope";
+import { generatePaymentNumber } from "@/lib/money";
 import { z } from "zod";
 
 const createSaleSchema = z.object({
@@ -37,10 +40,10 @@ export async function GET(req: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
-    const branchId = searchParams.get("branchId");
+    const branchId = await resolveBranchScope(authResult.auth, searchParams);
     const search = searchParams.get("search")?.trim();
 
-    const query: Record<string, any> = { gymId };
+    const query: Record<string, unknown> = { gymId };
     if (branchId) query.branchId = branchId;
     if (search) {
       const regex = new RegExp(search, "i");
@@ -56,7 +59,32 @@ export async function GET(req: NextRequest) {
 
     const canSeeCost = role === "owner" || role === "manager";
 
-    const formatted = sales.map((s: any) => ({
+    interface PopulatedSale {
+      _id: { toString(): string };
+      saleNumber: string;
+      memberId?: { _id: { toString(): string }; name: string; phone: string; memberCode: string } | null;
+      guestName?: string;
+      guestPhone?: string;
+      items: {
+        productId?: { toString(): string };
+        name: string;
+        quantity: number;
+        unitPrice: number;
+        unitCost: number;
+        total: number;
+      }[];
+      subtotal: number;
+      discount: number;
+      total: number;
+      totalCost: number;
+      isVoid: boolean;
+      voidReason?: string;
+      voidedAt?: Date;
+      soldBy?: { name?: string } | null;
+      createdAt: Date;
+    }
+
+    const formatted = (sales as unknown as PopulatedSale[]).map((s) => ({
       id: s._id.toString(),
       saleNumber: s.saleNumber,
       customer: s.memberId
@@ -72,7 +100,7 @@ export async function GET(req: NextRequest) {
             phone: s.guestPhone || "",
             isMember: false,
           },
-      items: s.items.map((it: any) => ({
+      items: s.items.map((it) => ({
         productId: it.productId?.toString(),
         name: it.name,
         quantity: it.quantity,
@@ -92,7 +120,7 @@ export async function GET(req: NextRequest) {
     }));
 
     return NextResponse.json({ data: formatted });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/sales error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch sales" } },
@@ -120,7 +148,7 @@ export async function POST(req: NextRequest) {
 
     // 1. Verify all products and stock
     const itemDetails: {
-      productId: any;
+      productId: unknown;
       name: string;
       quantity: number;
       unitPrice: number;
@@ -184,79 +212,126 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Reduce stock for each product
-    for (const item of parsed.data.items) {
-      await Product.findByIdAndUpdate(item.productId, {
-        $inc: { stock: -item.quantity },
-      });
-    }
+    // 2. Atomic conditional stock deduction & rollback tracking (B-005 & B-015)
+    const decrementedProducts: { productId: string; quantity: number }[] = [];
+    let createdPaymentId: mongoose.Types.ObjectId | null = null;
+    let createdSaleId: mongoose.Types.ObjectId | null = null;
 
-    // 3. Generate sequential sale number
-    const totalSalesCount = await Sale.countDocuments({ gymId });
-    const saleNumber = `SALE-${(totalSalesCount + 1).toString().padStart(4, "0")}`;
+    const rollbackSale = async () => {
+      for (const dec of decrementedProducts) {
+        await Product.findByIdAndUpdate(dec.productId, { $inc: { stock: dec.quantity } }).catch(() => {});
+      }
+      if (createdSaleId) await Sale.deleteOne({ _id: createdSaleId }).catch(() => {});
+      if (createdPaymentId) await Payment.deleteOne({ _id: createdPaymentId }).catch(() => {});
+    };
 
-    // 4. Create Payment row (counts in daily payments collection!)
-    const payment = await Payment.create({
-      gymId,
-      branchId: parsed.data.branchId || undefined,
-      memberId: parsed.data.memberId || undefined,
-      amount: finalTotalPaise,
-      modes: parsed.data.paymentModes,
-      receivedAt: new Date(),
-      receivedBy: userId,
-      notes: `POS Merchandise/Supplement Sale #${saleNumber}`,
-      isVoid: false,
-    });
+    try {
+      for (const item of parsed.data.items) {
+        const updatedProd = await Product.findOneAndUpdate(
+          { _id: item.productId, gymId, isActive: true, stock: { $gte: item.quantity } },
+          { $inc: { stock: -item.quantity } },
+          { new: true }
+        );
+        if (!updatedProd) {
+          await rollbackSale();
+          return NextResponse.json(
+            { error: { code: "OUT_OF_STOCK", message: "Insufficient product stock during checkout" } },
+            { status: 400 }
+          );
+        }
+        decrementedProducts.push({ productId: item.productId, quantity: item.quantity });
+      }
 
-    // 5. Create Sale document
-    const cleanGuestPhone = parsed.data.guestPhone
-      ? sanitizePhone(parsed.data.guestPhone)
-      : undefined;
+      // 3. Generate sequential sale number & pre-generate Sale ObjectId for Payment.saleId linkage
+      const totalSalesCount = await Sale.countDocuments({ gymId });
+      const saleNumber = `SALE-${(totalSalesCount + 1).toString().padStart(4, "0")}`;
+      const preGeneratedSaleId = new mongoose.Types.ObjectId();
 
-    const sale = await Sale.create({
-      gymId,
-      branchId: parsed.data.branchId || undefined,
-      saleNumber,
-      memberId: parsed.data.memberId || undefined,
-      guestName: parsed.data.guestName?.trim() || undefined,
-      guestPhone: cleanGuestPhone,
-      items: itemDetails,
-      subtotal: subtotalPaise,
-      discount: discountPaise,
-      total: finalTotalPaise,
-      totalCost: totalCostPaise,
-      paymentId: payment._id,
-      soldBy: userId,
-      isVoid: false,
-    });
+      const resolvedBranchId = await resolveBranchScope(authResult.auth, parsed.data.branchId);
 
-    await AuditLog.create({
-      gymId,
-      userId,
-      action: "SALE_COMPLETED",
-      resource: "Sale",
-      resourceId: sale._id.toString(),
-      details: {
+      // Normalize modes ("bank_transfer" -> "bank") and omit zero-amount splits
+      const normalizedModes = parsed.data.paymentModes
+        .filter((m) => m.amount > 0)
+        .map((m) => ({
+          mode: (m.mode === "bank_transfer" ? "bank" : m.mode) as "cash" | "upi" | "card" | "bank" | "other",
+          amount: m.amount,
+        }));
+
+      // 4. Create Payment row linked via saleId (counts in Monthly Collection & Payments log)
+      let paymentIdRef: mongoose.Types.ObjectId | undefined;
+      if (finalTotalPaise > 0) {
+        const payment = await Payment.create({
+          gymId,
+          branchId: resolvedBranchId,
+          saleId: preGeneratedSaleId,
+          memberId: parsed.data.memberId || undefined,
+          paymentNumber: generatePaymentNumber(),
+          amount: finalTotalPaise,
+          modes: normalizedModes,
+          receivedAt: new Date(),
+          receivedBy: userId,
+          notes: `POS Merchandise/Supplement Sale #${saleNumber}`,
+          isVoid: false,
+        });
+        createdPaymentId = payment._id as mongoose.Types.ObjectId;
+        paymentIdRef = createdPaymentId;
+      }
+
+      // 5. Create Sale document
+      const cleanGuestPhone = parsed.data.guestPhone
+        ? sanitizePhone(parsed.data.guestPhone)
+        : undefined;
+
+      const sale = await Sale.create({
+        _id: preGeneratedSaleId,
+        gymId,
+        branchId: resolvedBranchId,
         saleNumber,
+        memberId: parsed.data.memberId || undefined,
+        guestName: parsed.data.guestName?.trim() || undefined,
+        guestPhone: cleanGuestPhone,
+        items: itemDetails,
+        subtotal: subtotalPaise,
+        discount: discountPaise,
         total: finalTotalPaise,
-        itemsCount: itemDetails.length,
-      },
-    });
+        totalCost: totalCostPaise,
+        paymentId: paymentIdRef,
+        soldBy: userId,
+        isVoid: false,
+      });
+      createdSaleId = sale._id as mongoose.Types.ObjectId;
 
-    return NextResponse.json(
-      {
-        data: {
-          id: sale._id.toString(),
-          saleNumber: sale.saleNumber,
-          total: sale.total,
-          items: sale.items,
-          customerName: parsed.data.guestName || "Member",
-          createdAt: sale.createdAt,
+      await AuditLog.create({
+        gymId,
+        userId,
+        action: "SALE_COMPLETED",
+        resource: "Sale",
+        resourceId: sale._id.toString(),
+        details: {
+          saleNumber,
+          total: finalTotalPaise,
+          itemsCount: itemDetails.length,
         },
-      },
-      { status: 201 }
-    );
-  } catch (error: any) {
+      });
+
+      return NextResponse.json(
+        {
+          data: {
+            id: sale._id.toString(),
+            saleNumber: sale.saleNumber,
+            total: sale.total,
+            items: sale.items,
+            customerName: parsed.data.guestName || "Member",
+            createdAt: sale.createdAt,
+          },
+        },
+        { status: 201 }
+      );
+    } catch (txErr) {
+      await rollbackSale();
+      throw txErr;
+    }
+  } catch (error: unknown) {
     console.error("POST /api/sales error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to process sale" } },

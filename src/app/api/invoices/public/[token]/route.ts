@@ -34,7 +34,15 @@ export async function GET(
       isVoid: false,
     }).sort({ receivedAt: 1 });
 
-    const gym = invoice.gymId as any;
+    const gym = invoice.gymId as unknown as {
+      name: string;
+      phone: string;
+      email?: string;
+      address?: string;
+      gstin?: string;
+      state?: string;
+      logo?: string;
+    } | null;
 
     return NextResponse.json({
       data: {
@@ -48,17 +56,25 @@ export async function GET(
         status: invoice.status,
         items: invoice.items,
         member: invoice.memberId
-          ? {
-              name: (invoice.memberId as any).name,
-              phone: (invoice.memberId as any).phone,
-              memberCode: (invoice.memberId as any).memberCode,
-              address: (invoice.memberId as any).address,
-            }
+          ? (() => {
+              const mem = invoice.memberId as unknown as {
+                name: string;
+                phone: string;
+                memberCode: string;
+                address?: string;
+              };
+              return {
+                name: mem.name,
+                phone: mem.phone,
+                memberCode: mem.memberCode,
+                address: mem.address,
+              };
+            })()
           : null,
         payments: payments.map((p) => ({
           paymentNumber: p.paymentNumber,
           amount: p.amount,
-          mode: p.modes && p.modes.length > 0 ? p.modes.map((m: any) => m.mode).join(", ") : "cash",
+          mode: p.modes && p.modes.length > 0 ? p.modes.map((m) => m.mode).join(", ") : "cash",
           receivedAt: p.receivedAt,
         })),
         gym: gym

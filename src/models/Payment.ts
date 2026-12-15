@@ -8,8 +8,9 @@ export interface IPaymentMode {
 export interface IPayment extends Document {
   gymId: Types.ObjectId;
   branchId?: Types.ObjectId;
-  memberId: Types.ObjectId;
-  invoiceId: Types.ObjectId;
+  memberId?: Types.ObjectId;
+  invoiceId?: Types.ObjectId;
+  saleId?: Types.ObjectId;
   paymentNumber: string;
   amount: number; // in paise
   modes: IPaymentMode[];
@@ -28,8 +29,23 @@ const PaymentSchema = new Schema<IPayment>(
   {
     gymId: { type: Schema.Types.ObjectId, ref: "Gym", required: true, index: true },
     branchId: { type: Schema.Types.ObjectId, ref: "Branch" },
-    memberId: { type: Schema.Types.ObjectId, ref: "Member", required: true, index: true },
-    invoiceId: { type: Schema.Types.ObjectId, ref: "Invoice", required: true, index: true },
+    saleId: { type: Schema.Types.ObjectId, ref: "Sale", index: true },
+    memberId: {
+      type: Schema.Types.ObjectId,
+      ref: "Member",
+      index: true,
+      required: function (this: IPayment) {
+        return !this.saleId;
+      },
+    },
+    invoiceId: {
+      type: Schema.Types.ObjectId,
+      ref: "Invoice",
+      index: true,
+      required: function (this: IPayment) {
+        return !this.saleId;
+      },
+    },
     paymentNumber: { type: String, required: true },
     amount: { type: Number, required: true, min: 1 },
     modes: [

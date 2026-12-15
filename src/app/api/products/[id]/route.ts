@@ -80,7 +80,7 @@ export async function PATCH(
         isActive: product.isActive,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PATCH /api/products/[id] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to update product" } },

@@ -38,6 +38,6 @@ Show the owner and front desk what needs attention today, in one screen, and giv
 - Loading: card skeletons. Error: retry button.
 
 ## Done when
-- [x] Every number matches its drill-down list.
+- [ ] Every number matches its drill-down list.
 - [x] Receptionist sees no revenue chart or profit figures.
 - [x] Loads in one request and works at 360 px wide.

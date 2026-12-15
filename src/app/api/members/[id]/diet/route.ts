@@ -84,7 +84,7 @@ export async function PUT(
         meals: newDiet.meals,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PUT /api/members/[id]/diet error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to save diet plan" } },

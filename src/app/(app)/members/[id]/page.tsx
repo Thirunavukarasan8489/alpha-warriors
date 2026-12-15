@@ -119,13 +119,16 @@ export default function MemberProfilePage() {
   };
 
   useEffect(() => {
-    loadProfile();
+    const t = setTimeout(() => {
+      void loadProfile();
+    }, 0);
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((d) => {
         if (d.data?.user?.role) setCurrentUserRole(d.data.user.role);
       })
       .catch(() => {});
+    return () => clearTimeout(t);
   }, [memberId]);
 
   // Load Tab-specific data
@@ -371,7 +374,7 @@ export default function MemberProfilePage() {
                 <StatusBadge status={member.displayStatus} />
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-gray-400 font-medium mt-1">
+              <div className="flex items-center gap-2 text-xs text-gray-600 font-medium mt-1">
                 <span className="font-mono bg-gray-100 text-gray-600 px-2 py-0.5 rounded-md">
                   {member.memberCode}
                 </span>
@@ -384,7 +387,7 @@ export default function MemberProfilePage() {
                   href={`tel:${member.phone}`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold transition"
                 >
-                  <Phone className="w-3.5 h-3.5 text-gray-500" />
+                  <Phone className="w-3.5 h-3.5 text-gray-600" />
                   Call
                 </a>
 
@@ -413,7 +416,7 @@ export default function MemberProfilePage() {
                 <button
                   type="button"
                   onClick={() => setShowCollectPayment(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs transition"
                 >
                   <CreditCard className="w-4 h-4 shrink-0" />
                   <span className="truncate">Collect Payment</span>
@@ -457,14 +460,14 @@ export default function MemberProfilePage() {
                       onClick={() => setShowQrModal(true)}
                       className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
                     >
-                      <QrCode className="w-4 h-4 text-gray-400" />
+                      <QrCode className="w-4 h-4 text-gray-600" />
                       Show Member QR
                     </button>
                     <Link
                       href={`/members/${member.id}/edit`}
                       className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
                     >
-                      <Edit className="w-4 h-4 text-gray-400" />
+                      <Edit className="w-4 h-4 text-gray-600" />
                       Edit Details
                     </Link>
                     <button
@@ -472,15 +475,15 @@ export default function MemberProfilePage() {
                       onClick={handleSharePortalLink}
                       className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-emerald-700 font-bold"
                     >
-                      <Globe className="w-4 h-4 text-emerald-600" />
+                      <Globe className="w-4 h-4 text-emerald-700" />
                       Share Portal Link
                     </button>
                     <button
                       type="button"
                       onClick={handleRevokePortalLink}
-                      className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-500"
+                      className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-600"
                     >
-                      <AlertCircle className="w-4 h-4 text-gray-400" />
+                      <AlertCircle className="w-4 h-4 text-gray-600" />
                       Revoke Portal Link
                     </button>
                   </div>
@@ -491,7 +494,7 @@ export default function MemberProfilePage() {
                         <button
                           type="button"
                           onClick={() => setShowResumeModal(true)}
-                          className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-emerald-600"
+                          className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-emerald-700"
                         >
                           <Play className="w-4 h-4" />
                           Resume Membership
@@ -512,7 +515,7 @@ export default function MemberProfilePage() {
                         onClick={() => setShowExtendModal(true)}
                         className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
                       >
-                        <Calendar className="w-4 h-4 text-gray-400" />
+                        <Calendar className="w-4 h-4 text-gray-600" />
                         Extend Days
                       </button>
 
@@ -521,7 +524,7 @@ export default function MemberProfilePage() {
                         onClick={() => setShowUpgradeModal(true)}
                         className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-gray-700"
                       >
-                        <ArrowUpCircle className="w-4 h-4 text-gray-400" />
+                        <ArrowUpCircle className="w-4 h-4 text-gray-600" />
                         Upgrade Plan
                       </button>
 
@@ -559,31 +562,31 @@ export default function MemberProfilePage() {
         {/* Status Metrics Strip */}
         <div className="mt-5 pt-4 border-t border-gray-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <span className="text-gray-400 font-medium">Current Plan:</span>
+            <span className="text-gray-600 font-medium">Current Plan:</span>
             <p className="font-bold text-gray-900 mt-0.5">
               {member.currentMembership?.planName || "None"}
             </p>
           </div>
           <div>
-            <span className="text-gray-400 font-medium">End Date:</span>
+            <span className="text-gray-600 font-medium">End Date:</span>
             <p className="font-bold text-gray-900 mt-0.5">
               <DateText date={member.currentMembership?.endDate} />
             </p>
           </div>
           <div>
-            <span className="text-gray-400 font-medium">Last Visit:</span>
+            <span className="text-gray-600 font-medium">Last Visit:</span>
             <p className="font-bold text-gray-900 mt-0.5">
               <DateText date={member.lastVisitAt} />
             </p>
           </div>
           <div>
-            <span className="text-gray-400 font-medium">
+            <span className="text-gray-600 font-medium">
               {currentUserRole === "trainer" ? "Coach / Trainer:" : "Pending Dues:"}
             </span>
             {currentUserRole === "trainer" ? (
               <p className="font-bold text-gray-900 mt-0.5">{member.trainer?.name || "General Floor"}</p>
             ) : (
-              <p className={`font-black text-sm mt-0.5 ${member.dues > 0 ? "text-rose-600" : "text-emerald-600"}`}>
+              <p className={`font-black text-sm mt-0.5 ${member.dues > 0 ? "text-rose-600" : "text-emerald-700"}`}>
                 <MoneyText paise={member.dues} />
               </p>
             )}
@@ -609,7 +612,7 @@ export default function MemberProfilePage() {
               className={`px-4 py-2.5 border-b-2 whitespace-nowrap transition ${
                 activeTab === tab.id
                   ? "border-red-600 text-red-600 font-bold"
-                  : "border-transparent text-gray-500 hover:text-gray-800"
+                  : "border-transparent text-gray-600 hover:text-gray-800"
               }`}
             >
               {tab.label}
@@ -627,24 +630,24 @@ export default function MemberProfilePage() {
               {member.currentMembership ? (
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Plan:</span>
+                    <span className="text-gray-600">Plan:</span>
                     <span className="font-bold text-gray-900">{member.currentMembership.planName}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Duration:</span>
+                    <span className="text-gray-600">Duration:</span>
                     <span className="font-medium text-gray-700">{member.currentMembership.durationDays} Days</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">Start Date:</span>
+                    <span className="text-gray-600">Start Date:</span>
                     <DateText date={member.currentMembership.startDate} />
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-gray-500">End Date:</span>
+                    <span className="text-gray-600">End Date:</span>
                     <DateText date={member.currentMembership.endDate} />
                   </div>
                   {member.currentMembership.price !== undefined && (
                     <div className="flex justify-between">
-                      <span className="text-gray-500">Plan Price:</span>
+                      <span className="text-gray-600">Plan Price:</span>
                       <MoneyText paise={member.currentMembership.price} />
                     </div>
                   )}
@@ -657,7 +660,7 @@ export default function MemberProfilePage() {
                     )}
                 </div>
               ) : (
-                <p className="text-xs text-gray-400 py-3">No active membership found.</p>
+                <p className="text-xs text-gray-600 py-3">No active membership found.</p>
               )}
             </div>
 
@@ -667,27 +670,27 @@ export default function MemberProfilePage() {
               </h3>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Date of Birth:</span>
+                  <span className="text-gray-600">Date of Birth:</span>
                   <DateText date={member.dateOfBirth} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Gender:</span>
+                  <span className="text-gray-600">Gender:</span>
                   <span className="font-medium capitalize text-gray-800">{member.gender || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Email:</span>
+                  <span className="text-gray-600">Email:</span>
                   <span className="font-medium text-gray-800">{member.email || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Joined:</span>
+                  <span className="text-gray-600">Joined:</span>
                   <DateText date={member.joinedAt} />
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Address:</span>
+                  <span className="text-gray-600">Address:</span>
                   <span className="font-medium text-gray-800 truncate max-w-[200px]">{member.address || "—"}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-500">Assigned Trainer:</span>
+                  <span className="text-gray-600">Assigned Trainer:</span>
                   <span className="font-semibold text-gray-900">
                     {member.trainer ? member.trainer.name : "Unassigned (General Floor)"}
                   </span>
@@ -711,17 +714,17 @@ export default function MemberProfilePage() {
               </button>
             </div>
             {membershipsList.length === 0 ? (
-              <p className="p-8 text-center text-xs text-gray-400">Loading history...</p>
+              <p className="p-8 text-center text-xs text-gray-600">Loading history...</p>
             ) : (
               <div className="divide-y divide-gray-100">
-                {membershipsList.map((ms: any) => (
+                {(membershipsList as { id: string; planName: string; startDate: string; endDate: string; durationDays: number; notes?: string; status: string; finalAmount?: number }[]).map((ms) => (
                   <div key={ms.id} className="p-4 flex items-center justify-between gap-3 text-xs">
                     <div>
                       <p className="font-bold text-gray-900">{ms.planName}</p>
-                      <p className="text-gray-500 text-[11px] mt-0.5">
+                      <p className="text-gray-600 text-[11px] mt-0.5">
                         <DateText date={ms.startDate} /> – <DateText date={ms.endDate} /> ({ms.durationDays} days)
                       </p>
-                      {ms.notes && <p className="text-[11px] text-gray-400 italic mt-0.5">{ms.notes}</p>}
+                      {ms.notes && <p className="text-[11px] text-gray-600 italic mt-0.5">{ms.notes}</p>}
                     </div>
                     <div className="text-right">
                       <StatusBadge status={ms.status} size="sm" />
@@ -752,11 +755,11 @@ export default function MemberProfilePage() {
                 )}
               </div>
               <div className="divide-y divide-gray-100 text-xs">
-                {paymentsData.invoices.map((inv: any) => (
+                {(paymentsData.invoices as { id: string; invoiceNumber: string; issueDate: string; totalAmount: number; balance: number }[]).map((inv) => (
                   <div key={inv.id} className="p-4 flex items-center justify-between gap-3">
                     <div>
                       <span className="font-mono font-bold text-gray-900">{inv.invoiceNumber}</span>
-                      <p className="text-gray-500 text-[11px]">Issued on <DateText date={inv.issueDate} /></p>
+                      <p className="text-gray-600 text-[11px]">Issued on <DateText date={inv.issueDate} /></p>
                     </div>
                     <div className="text-right">
                       <p className="font-bold text-gray-900">
@@ -767,7 +770,7 @@ export default function MemberProfilePage() {
                           Due: <MoneyText paise={inv.balance} />
                         </span>
                       ) : (
-                        <span className="text-emerald-600 font-medium text-[11px]">Fully Paid</span>
+                        <span className="text-emerald-700 font-medium text-[11px]">Fully Paid</span>
                       )}
                     </div>
                   </div>
@@ -781,7 +784,7 @@ export default function MemberProfilePage() {
                 <h3 className="font-bold text-sm text-gray-900">Payment Transactions</h3>
               </div>
               <div className="divide-y divide-gray-100 text-xs">
-                {paymentsData.payments.map((p: any) => (
+                {(paymentsData.payments as { id: string; paymentNumber: string; isVoid?: boolean; receivedAt: string; receivedByName?: string; amount: number; modes?: { mode: string }[] }[]).map((p) => (
                   <div key={p.id} className="p-4 flex items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
@@ -792,16 +795,16 @@ export default function MemberProfilePage() {
                           </span>
                         )}
                       </div>
-                      <p className="text-gray-400 text-[11px]">
+                      <p className="text-gray-600 text-[11px]">
                         <DateText date={p.receivedAt} type="datetime" /> • by {p.receivedByName}
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className={`font-black ${p.isVoid ? "line-through text-gray-400" : "text-emerald-700"}`}>
+                      <span className={`font-black ${p.isVoid ? "line-through text-gray-600" : "text-emerald-700"}`}>
                         <MoneyText paise={p.amount} />
                       </span>
-                      <p className="text-[10px] text-gray-400 uppercase">
-                        {p.modes?.map((m: any) => m.mode).join(" + ") || "Cash"}
+                      <p className="text-[10px] text-gray-600 uppercase">
+                        {p.modes?.map((m) => m.mode).join(" + ") || "Cash"}
                       </p>
                     </div>
                   </div>
@@ -816,13 +819,13 @@ export default function MemberProfilePage() {
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
               <h3 className="font-bold text-sm text-gray-900">Check-in Attendance Log</h3>
-              <span className="text-xs text-gray-500 font-medium">{attendanceList.length} visits recorded</span>
+              <span className="text-xs text-gray-600 font-medium">{attendanceList.length} visits recorded</span>
             </div>
             {attendanceList.length === 0 ? (
-              <p className="p-8 text-center text-xs text-gray-400">No attendance logged yet.</p>
+              <p className="p-8 text-center text-xs text-gray-600">No attendance logged yet.</p>
             ) : (
               <div className="divide-y divide-gray-100 text-xs">
-                {attendanceList.map((att: any) => (
+                {(attendanceList as { id: string; checkInAt: string; source: string }[]).map((att) => (
                   <div key={att.id} className="p-3.5 px-4 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
                       <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -830,7 +833,7 @@ export default function MemberProfilePage() {
                       </div>
                       <div>
                         <DateText date={att.checkInAt} type="datetime" className="font-semibold text-gray-900" />
-                        <span className="text-[11px] text-gray-400 block capitalize">Via {att.source}</span>
+                        <span className="text-[11px] text-gray-600 block capitalize">Via {att.source}</span>
                       </div>
                     </div>
                   </div>
@@ -1128,7 +1131,7 @@ export default function MemberProfilePage() {
               </span>
             </div>
           </div>
-          <p className="text-xs text-gray-500 text-center max-w-xs">
+          <p className="text-xs text-gray-600 text-center max-w-xs">
             Scan this code from the Front Desk Attendance screen to instantly record check-in.
           </p>
         </div>

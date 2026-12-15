@@ -23,11 +23,36 @@ import { toInputDateString, addDays } from "@/lib/dates";
 import { useToast } from "@/components/Toast";
 import { SkeletonTable } from "@/components/Skeleton";
 
+interface ReportRow {
+  date?: string;
+  cash?: number;
+  upi?: number;
+  card?: number;
+  bank?: number;
+  other?: number;
+  total?: number;
+  memberName?: string;
+  phone?: string;
+  memberCode?: string;
+  planName?: string;
+  endDate?: string;
+  status?: string;
+  invoiceNumber?: string;
+  issueDate?: string;
+  totalAmount?: number;
+  paidAmount?: number;
+  balance?: number;
+  count?: number;
+  totalRevenue?: number;
+  checkIns?: number;
+  [key: string]: string | number | undefined;
+}
+
 interface ReportMeta {
   id: string;
   name: string;
   description: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 export default function ReportsPage() {
@@ -77,7 +102,7 @@ export default function ReportsPage() {
   const [fromDate, setFromDate] = useState(toInputDateString(addDays(new Date(), -30)));
   const [toDate, setToDate] = useState(toInputDateString(new Date()));
 
-  const [reportData, setReportData] = useState<any | null>(null);
+  const [reportData, setReportData] = useState<{ title?: string; rows: ReportRow[] } | null>(null);
   const [loading, setLoading] = useState(false);
 
   const fetchReport = async () => {
@@ -95,7 +120,10 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    fetchReport();
+    const t = setTimeout(() => {
+      void fetchReport();
+    }, 0);
+    return () => clearTimeout(t);
   }, [selectedReport, fromDate, toDate]);
 
   const handlePrint = () => {
@@ -111,7 +139,7 @@ export default function ReportsPage() {
       "data:text/csv;charset=utf-8," +
       [
         headers.join(","),
-        ...rows.map((row: any) =>
+        ...rows.map((row) =>
           headers
             .map((h) => {
               const val = row[h];
@@ -142,21 +170,21 @@ export default function ReportsPage() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+          className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
           title="Go back"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Business Reports</h1>
-          <p className="text-xs text-gray-500">Financial collections, dues, member retention and workout analytics</p>
+          <p className="text-xs text-gray-600">Financial collections, dues, member retention and workout analytics</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Left Column: Report Navigation List */}
         <div className="bg-white rounded-2xl p-3 border border-gray-200/80 shadow-xs space-y-1 h-fit">
-          <span className="block px-3 py-1.5 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+          <span className="block px-3 py-1.5 text-[10px] font-bold text-gray-600 uppercase tracking-wider">
             Available Reports
           </span>
           {reportsList.map((r) => {
@@ -175,7 +203,7 @@ export default function ReportsPage() {
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Icon className={`w-4 h-4 shrink-0 ${isSelected ? "text-white" : "text-gray-400"}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${isSelected ? "text-white" : "text-gray-600"}`} />
                   <span className="text-xs truncate">{r.name}</span>
                 </div>
                 <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? "text-white" : "text-gray-300"}`} />
@@ -190,9 +218,10 @@ export default function ReportsPage() {
           <div className="bg-white rounded-2xl p-4 border border-gray-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2 flex-wrap text-xs">
               <div className="flex items-center gap-1.5">
-                <span className="text-gray-500 font-semibold">From:</span>
+                <span className="text-gray-600 font-semibold">From:</span>
                 <input
                   type="date"
+                  aria-label="Report start date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
                   className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-red-500 font-medium"
@@ -200,9 +229,10 @@ export default function ReportsPage() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <span className="text-gray-500 font-semibold">To:</span>
+                <span className="text-gray-600 font-semibold">To:</span>
                 <input
                   type="date"
+                  aria-label="Report end date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
                   className="px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-red-500 font-medium"
@@ -238,7 +268,7 @@ export default function ReportsPage() {
                 <h3 className="font-extrabold text-sm text-gray-900">
                   {reportData?.title || currentReportMeta?.name}
                 </h3>
-                <p className="text-[11px] text-gray-400">{currentReportMeta?.description}</p>
+                <p className="text-[11px] text-gray-600">{currentReportMeta?.description}</p>
               </div>
             </div>
 
@@ -247,15 +277,15 @@ export default function ReportsPage() {
                 <SkeletonTable rows={6} cols={6} />
               </div>
             ) : !reportData || !reportData.rows || reportData.rows.length === 0 ? (
-              <div className="p-12 text-center text-xs text-gray-400">
+              <div className="p-12 text-center text-xs text-gray-600">
                 No records found for the selected date range.
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0}>
                 {/* 1. Daily Collection */}
                 {selectedReport === "daily_collection" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Date</th>
                         <th className="py-3 px-4">Cash</th>
@@ -267,16 +297,16 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.date}</td>
-                          <td className="py-3 px-4"><MoneyText paise={row.cash} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.upi} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.card} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.bank} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.other} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.cash ?? 0} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.upi ?? 0} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.card ?? 0} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.bank ?? 0} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.other ?? 0} /></td>
                           <td className="py-3 px-4 text-right font-black text-emerald-700">
-                            <MoneyText paise={row.total} />
+                            <MoneyText paise={row.total ?? 0} />
                           </td>
                         </tr>
                       ))}
@@ -287,7 +317,7 @@ export default function ReportsPage() {
                 {/* 2. Expiring and Expired */}
                 {selectedReport === "expiring" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Member Name</th>
                         <th className="py-3 px-4">Phone</th>
@@ -298,7 +328,7 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.memberName}</td>
                           <td className="py-3 px-4">{row.phone}</td>
@@ -317,7 +347,7 @@ export default function ReportsPage() {
                 {/* 3. Dues */}
                 {selectedReport === "dues" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Member</th>
                         <th className="py-3 px-4">Invoice #</th>
@@ -328,15 +358,15 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.memberName}</td>
                           <td className="py-3 px-4 font-mono">{row.invoiceNumber}</td>
                           <td className="py-3 px-4"><DateText date={row.issueDate} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.totalAmount} /></td>
-                          <td className="py-3 px-4"><MoneyText paise={row.paidAmount} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.totalAmount ?? 0} /></td>
+                          <td className="py-3 px-4"><MoneyText paise={row.paidAmount ?? 0} /></td>
                           <td className="py-3 px-4 text-right font-black text-rose-600">
-                            <MoneyText paise={row.balance} />
+                            <MoneyText paise={row.balance ?? 0} />
                           </td>
                         </tr>
                       ))}
@@ -347,14 +377,14 @@ export default function ReportsPage() {
                 {/* 4. New Members */}
                 {selectedReport === "new_members" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Date</th>
                         <th className="py-3 px-4 text-right">New Members Joined</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.date}</td>
                           <td className="py-3 px-4 text-right font-black text-red-600">{row.count}</td>
@@ -367,7 +397,7 @@ export default function ReportsPage() {
                 {/* 5. Revenue by Plan */}
                 {selectedReport === "revenue_by_plan" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Plan Name</th>
                         <th className="py-3 px-4">Memberships Sold</th>
@@ -375,12 +405,12 @@ export default function ReportsPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.planName}</td>
                           <td className="py-3 px-4">{row.count}</td>
                           <td className="py-3 px-4 text-right font-black text-emerald-700">
-                            <MoneyText paise={row.totalRevenue} />
+                            <MoneyText paise={row.totalRevenue ?? 0} />
                           </td>
                         </tr>
                       ))}
@@ -391,14 +421,14 @@ export default function ReportsPage() {
                 {/* 6. Attendance Summary */}
                 {selectedReport === "attendance_summary" && (
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold">
+                    <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold">
                       <tr>
                         <th className="py-3 px-4">Date</th>
                         <th className="py-3 px-4 text-right">Total Check-ins</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
-                      {reportData.rows.map((row: any, i: number) => (
+                      {reportData.rows.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50/50">
                           <td className="py-3 px-4 font-bold text-gray-900">{row.date}</td>
                           <td className="py-3 px-4 text-right font-black text-blue-600">{row.checkIns}</td>

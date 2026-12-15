@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
 import { Expense } from "@/models";
 import { rupeesToPaise } from "@/lib/money";
+import { resolveBranchScope } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
   const authResult = await requireAuth(["owner", "manager"]);
@@ -12,10 +13,11 @@ export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
   const month = searchParams.get("month"); // e.g. "2026-11"
   const category = searchParams.get("category");
-  const branchId = searchParams.get("branchId") || auth.branchId;
 
   try {
     await connectDB();
+
+    const branchId = await resolveBranchScope(auth, searchParams);
 
     const query: Record<string, unknown> = {
       gymId: auth.gymId,
@@ -54,7 +56,7 @@ export async function GET(req: NextRequest) {
         amount: exp.amount,
         note: exp.note,
         payrollRunId: exp.payrollRunId,
-        createdByName: (exp.createdBy as any)?.name || "Staff",
+        createdByName: (exp.createdBy as unknown as { name?: string } | null)?.name || "Staff",
         createdAt: exp.createdAt,
       };
     });
@@ -102,9 +104,11 @@ export async function POST(req: NextRequest) {
 
     await connectDB();
 
+    const resolvedBranchId = await resolveBranchScope(auth, branchId);
+
     const expense = await Expense.create({
       gymId: auth.gymId,
-      branchId: branchId || auth.branchId,
+      branchId: resolvedBranchId,
       date: date ? new Date(date) : new Date(),
       category: category.toLowerCase().trim(),
       amount: amountPaise,

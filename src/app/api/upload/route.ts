@@ -3,6 +3,15 @@ import { requireAuth } from "@/lib/rbac";
 import { uploadToCloudinary, deleteFromCloudinary, UploadOptions } from "@/lib/cloudinary";
 
 const ALLOWED_FOLDERS = ["members", "staff", "branding", "products", "general"] as const;
+const ALLOWED_IMAGE_MIMES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const DATA_URL_RE = /^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/i;
 
 export async function POST(req: NextRequest) {
   const authResult = await requireAuth(["owner", "manager", "receptionist", "trainer"]);
@@ -27,15 +36,15 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!file.type.startsWith("image/")) {
+      if (!ALLOWED_IMAGE_MIMES.has(file.type.toLowerCase())) {
         return NextResponse.json(
-          { error: { code: "INVALID_FILE_TYPE", message: "Only image files (JPEG, PNG, WEBP) are supported" } },
+          { error: { code: "INVALID_FILE_TYPE", message: "Only JPEG, PNG, WEBP, or GIF images are supported" } },
           { status: 422 }
         );
       }
 
       // Max size: 10MB
-      if (file.size > 10 * 1024 * 1024) {
+      if (file.size > MAX_UPLOAD_BYTES) {
         return NextResponse.json(
           { error: { code: "FILE_TOO_LARGE", message: "Image exceeds maximum allowed size (10MB)" } },
           { status: 422 }
@@ -61,11 +70,41 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const trimmedImage = image.trim();
+      const match = DATA_URL_RE.exec(trimmedImage);
+      if (!match || !ALLOWED_IMAGE_MIMES.has(match[1].toLowerCase())) {
+        return NextResponse.json(
+          {
+            error: {
+              code: "INVALID_FILE_TYPE",
+              message: "Only JPEG, PNG, WEBP, or GIF base64 image data URLs are supported",
+            },
+          },
+          { status: 422 }
+        );
+      }
+
+      const decodedByteSize = Buffer.byteLength(match[2], "base64");
+      if (decodedByteSize === 0 || decodedByteSize > MAX_UPLOAD_BYTES) {
+        return NextResponse.json(
+          {
+            error: {
+              code: decodedByteSize === 0 ? "VALIDATION_ERROR" : "FILE_TOO_LARGE",
+              message:
+                decodedByteSize === 0
+                  ? "Image payload is empty"
+                  : "Image exceeds maximum allowed size (10MB)",
+            },
+          },
+          { status: 422 }
+        );
+      }
+
       if (folder && (ALLOWED_FOLDERS as readonly string[]).includes(folder)) {
         requestedFolder = folder as UploadOptions["folder"];
       }
 
-      fileData = image;
+      fileData = trimmedImage;
     }
 
     const uploadResult = await uploadToCloudinary(fileData, {

@@ -88,7 +88,7 @@ export async function PUT(
         days: newPlan.days,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PUT /api/members/[id]/workout error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to save workout plan" } },

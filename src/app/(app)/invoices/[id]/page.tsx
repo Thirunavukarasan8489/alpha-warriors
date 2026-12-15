@@ -21,12 +21,28 @@ import { CollectPaymentModal } from "@/components/Navigation/CollectPaymentModal
 import { useToast } from "@/components/Toast";
 import { formatPaise } from "@/lib/money";
 
+interface InvoiceDetailData {
+  id: string;
+  invoiceNumber: string;
+  issueDate: string;
+  dueDate?: string;
+  status: string;
+  totalAmount: number;
+  paidAmount: number;
+  balance: number;
+  shareToken?: string | null;
+  gym?: { name?: string; phone?: string; email?: string; address?: string; gstin?: string; state?: string; logo?: string } | null;
+  member?: { id?: string; name: string; phone: string; email?: string; memberCode: string; address?: string; photo?: string } | null;
+  items?: { description: string; amount: number }[];
+  payments?: { id: string; paymentNumber: string; mode: string; receivedAt: string; amount: number }[];
+}
+
 export default function InvoiceDetailPage() {
   const params = useParams();
   const invoiceId = params.id as string;
   const { toast } = useToast();
 
-  const [invoice, setInvoice] = useState<any>(null);
+  const [invoice, setInvoice] = useState<InvoiceDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCollectModal, setShowCollectModal] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -46,7 +62,10 @@ export default function InvoiceDetailPage() {
   };
 
   useEffect(() => {
-    loadInvoice();
+    const t = setTimeout(() => {
+      void loadInvoice();
+    }, 0);
+    return () => clearTimeout(t);
   }, [invoiceId]);
 
   const handlePrint = () => {
@@ -54,10 +73,11 @@ export default function InvoiceDetailPage() {
   };
 
   const handleShareWhatsApp = async () => {
+    if (!invoice) return;
     setSharing(true);
     try {
       // 1. Ensure a public share token exists
-      let token = invoice.shareToken;
+      let token = invoice.shareToken ?? undefined;
       if (!token) {
         const tokenRes = await fetch(`/api/invoices/${invoiceId}/share-token`, {
           method: "POST",
@@ -88,6 +108,7 @@ export default function InvoiceDetailPage() {
   };
 
   const handleRevokeShareToken = async () => {
+    if (!invoice) return;
     try {
       await fetch(`/api/invoices/${invoiceId}/share-token`, {
         method: "POST",
@@ -123,7 +144,7 @@ export default function InvoiceDetailPage() {
         <div className="flex items-center gap-3">
           <Link
             href="/invoices"
-            className="p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
+            className="p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
@@ -142,7 +163,7 @@ export default function InvoiceDetailPage() {
                 {invoice.status.toUpperCase()}
               </span>
             </h1>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-600">
               Issued on <DateText date={invoice.issueDate} />
             </p>
           </div>
@@ -163,7 +184,7 @@ export default function InvoiceDetailPage() {
             type="button"
             onClick={handleShareWhatsApp}
             disabled={sharing}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs transition"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{sharing ? "Sharing..." : "Share on WhatsApp"}</span>
@@ -234,7 +255,7 @@ export default function InvoiceDetailPage() {
           </div>
 
           <div className="sm:text-right">
-            <span className="text-xs uppercase tracking-widest font-black text-gray-400">
+            <span className="text-xs uppercase tracking-widest font-black text-gray-600">
               Tax Invoice
             </span>
             <p className="font-mono font-black text-xl text-gray-900 mt-0.5">
@@ -242,12 +263,12 @@ export default function InvoiceDetailPage() {
             </p>
             <div className="text-xs text-gray-600 mt-1 space-y-0.5">
               <p>
-                <span className="text-gray-400">Date:</span>{" "}
+                <span className="text-gray-600">Date:</span>{" "}
                 <DateText date={invoice.issueDate} />
               </p>
               {invoice.dueDate && (
                 <p>
-                  <span className="text-gray-400">Due:</span>{" "}
+                  <span className="text-gray-600">Due:</span>{" "}
                   <DateText date={invoice.dueDate} />
                 </p>
               )}
@@ -258,7 +279,7 @@ export default function InvoiceDetailPage() {
         {/* Billed To: Member Details */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-6 border-b border-gray-100 text-xs">
           <div>
-            <span className="font-bold text-gray-400 uppercase tracking-wider block mb-1">
+            <span className="font-bold text-gray-600 uppercase tracking-wider block mb-1">
               Billed To:
             </span>
             {invoice.member ? (
@@ -266,7 +287,7 @@ export default function InvoiceDetailPage() {
                 <p className="font-extrabold text-sm text-gray-900">
                   {invoice.member.name}
                 </p>
-                <p className="font-mono text-gray-500">ID: {invoice.member.memberCode}</p>
+                <p className="font-mono text-gray-600">ID: {invoice.member.memberCode}</p>
                 <p className="text-gray-600">Phone: {invoice.member.phone}</p>
                 {invoice.member.email && (
                   <p className="text-gray-600">Email: {invoice.member.email}</p>
@@ -276,7 +297,7 @@ export default function InvoiceDetailPage() {
                 )}
               </div>
             ) : (
-              <p className="text-gray-500 italic">No member specified</p>
+              <p className="text-gray-600 italic">No member specified</p>
             )}
           </div>
         </div>
@@ -293,9 +314,9 @@ export default function InvoiceDetailPage() {
             </thead>
             <tbody className="divide-y divide-gray-100 font-medium text-gray-800">
               {invoice.items && invoice.items.length > 0 ? (
-                invoice.items.map((item: any, i: number) => (
+                invoice.items.map((item, i) => (
                   <tr key={i}>
-                    <td className="py-3 px-3 text-gray-400 font-mono">{i + 1}</td>
+                    <td className="py-3 px-3 text-gray-600 font-mono">{i + 1}</td>
                     <td className="py-3 px-3 font-semibold">{item.description}</td>
                     <td className="py-3 px-3 text-right font-bold text-gray-900">
                       <MoneyText paise={item.amount} />
@@ -304,7 +325,7 @@ export default function InvoiceDetailPage() {
                 ))
               ) : (
                 <tr>
-                  <td className="py-3 px-3 text-gray-400 font-mono">1</td>
+                  <td className="py-3 px-3 text-gray-600 font-mono">1</td>
                   <td className="py-3 px-3 font-semibold">Gym Membership Subscription</td>
                   <td className="py-3 px-3 text-right font-bold text-gray-900">
                     <MoneyText paise={invoice.totalAmount} />
@@ -317,7 +338,7 @@ export default function InvoiceDetailPage() {
 
         {/* Financial Summary */}
         <div className="flex flex-col sm:flex-row justify-between items-start gap-6 pt-4 border-t border-gray-200 text-xs">
-          <div className="text-gray-500 space-y-1">
+          <div className="text-gray-600 space-y-1">
             <p className="font-semibold text-gray-700">Thank you for training with us!</p>
             <p className="text-[11px]">Computer generated invoice. No signature required.</p>
           </div>
@@ -342,7 +363,7 @@ export default function InvoiceDetailPage() {
               </span>
             </div>
 
-            <div className="flex justify-between text-emerald-600 font-bold">
+            <div className="flex justify-between text-emerald-700 font-bold">
               <span>Paid to Date:</span>
               <span>
                 <MoneyText paise={invoice.paidAmount} />
@@ -351,7 +372,7 @@ export default function InvoiceDetailPage() {
 
             <div
               className={`flex justify-between font-black text-sm pt-2 border-t border-dashed ${
-                invoice.balance > 0 ? "text-rose-600" : "text-gray-400"
+                invoice.balance > 0 ? "text-rose-600" : "text-gray-600"
               }`}
             >
               <span>Balance Due:</span>
@@ -365,18 +386,18 @@ export default function InvoiceDetailPage() {
         {/* Payments Received History */}
         {invoice.payments && invoice.payments.length > 0 && (
           <div className="pt-6 border-t border-gray-200 space-y-3">
-            <h3 className="font-bold text-xs uppercase tracking-wider text-gray-500">
+            <h3 className="font-bold text-xs uppercase tracking-wider text-gray-600">
               Payments Received ({invoice.payments.length})
             </h3>
             <div className="divide-y divide-gray-100 text-xs bg-gray-50/60 rounded-xl p-3">
-              {invoice.payments.map((p: any) => (
+              {invoice.payments.map((p) => (
                 <div key={p.id} className="py-2 flex items-center justify-between gap-2">
                   <div>
                     <span className="font-mono font-bold text-gray-900">{p.paymentNumber}</span>
-                    <span className="text-gray-400 mx-2">•</span>
+                    <span className="text-gray-600 mx-2">•</span>
                     <span className="capitalize font-semibold text-gray-700">{p.mode}</span>
-                    <span className="text-gray-400 mx-2">•</span>
-                    <DateText date={p.receivedAt} className="text-gray-500" />
+                    <span className="text-gray-600 mx-2">•</span>
+                    <DateText date={p.receivedAt} className="text-gray-600" />
                   </div>
                   <span className="font-black text-emerald-700">
                     <MoneyText paise={p.amount} />
@@ -393,7 +414,16 @@ export default function InvoiceDetailPage() {
         <CollectPaymentModal
           isOpen={true}
           onClose={() => setShowCollectModal(false)}
-          preselectedMember={invoice.member}
+          preselectedMember={
+            invoice.member
+              ? {
+                  id: invoice.member.id || "",
+                  name: invoice.member.name,
+                  phone: invoice.member.phone,
+                  memberCode: invoice.member.memberCode,
+                }
+              : undefined
+          }
           preselectedInvoiceId={invoice.id}
           onSuccess={() => {
             setShowCollectModal(false);

@@ -2,28 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { User, Gym, Branch } from "@/models";
 import { comparePassword, setSessionCookie } from "@/lib/auth";
-import { loginSchema } from "@/lib/validation";
+import { loginSchema, sanitizePhone } from "@/lib/validation";
 
-// Simple in-memory rate limiter per IP / identifier
-const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+// Rate limiter tracking failed login attempts per IP and per account identifier
+const failedAttempts = new Map<string, { count: number; resetAt: number }>();
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_IDENTIFIER_FAILURES = 10;
+const MAX_IP_FAILURES = 50;
 
-function checkRateLimit(key: string): boolean {
+function isRateLimited(key: string, maxAttempts: number): boolean {
   const now = Date.now();
-  const record = loginAttempts.get(key);
+  const record = failedAttempts.get(key);
   if (!record || record.resetAt < now) {
-    loginAttempts.set(key, { count: 1, resetAt: now + 15 * 60 * 1000 }); // 15 mins
-    return true;
-  }
-  if (record.count >= 10) {
+    if (record) failedAttempts.delete(key);
     return false;
   }
-  record.count += 1;
-  return true;
+  return record.count >= maxAttempts;
+}
+
+function recordFailedAttempt(key: string): void {
+  const now = Date.now();
+  const record = failedAttempts.get(key);
+  if (!record || record.resetAt < now) {
+    failedAttempts.set(key, { count: 1, resetAt: now + WINDOW_MS });
+  } else {
+    record.count += 1;
+  }
+}
+
+function clearRateLimit(key: string): void {
+  failedAttempts.delete(key);
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get("x-forwarded-for") || "unknown";
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     const body = await req.json();
     const parsed = loginSchema.safeParse(body);
 
@@ -40,13 +53,15 @@ export async function POST(req: NextRequest) {
     }
 
     const { phoneOrEmail, password } = parsed.data;
+    const cleanPhone = sanitizePhone(phoneOrEmail);
+    const identifierKey = cleanPhone.length >= 10 ? cleanPhone : phoneOrEmail.toLowerCase().trim();
 
-    if (!checkRateLimit(ip) || !checkRateLimit(phoneOrEmail)) {
+    if (isRateLimited(ip, MAX_IP_FAILURES) || isRateLimited(identifierKey, MAX_IDENTIFIER_FAILURES)) {
       return NextResponse.json(
         {
           error: {
             code: "RATE_LIMITED",
-            message: "Too many login attempts. Please try again after 15 minutes.",
+            message: "Too many failed login attempts. Please try again after 15 minutes.",
           },
         },
         { status: 429 }
@@ -55,12 +70,6 @@ export async function POST(req: NextRequest) {
 
     await connectDB();
 
-    // Check if phone or email
-    let cleanPhone = phoneOrEmail.replace(/\D/g, "");
-    if (cleanPhone.length === 10) {
-      cleanPhone = `91${cleanPhone}`;
-    }
-
     const query = cleanPhone.length >= 10
       ? { $or: [{ phone: cleanPhone }, { email: phoneOrEmail.toLowerCase().trim() }] }
       : { email: phoneOrEmail.toLowerCase().trim() };
@@ -68,6 +77,8 @@ export async function POST(req: NextRequest) {
     const user = await User.findOne(query);
 
     if (!user) {
+      recordFailedAttempt(ip);
+      recordFailedAttempt(identifierKey);
       return NextResponse.json(
         {
           error: {
@@ -80,6 +91,8 @@ export async function POST(req: NextRequest) {
     }
 
     if (!user.isActive) {
+      recordFailedAttempt(ip);
+      recordFailedAttempt(identifierKey);
       return NextResponse.json(
         {
           error: {
@@ -93,6 +106,8 @@ export async function POST(req: NextRequest) {
 
     const isMatch = await comparePassword(password, user.passwordHash);
     if (!isMatch) {
+      recordFailedAttempt(ip);
+      recordFailedAttempt(identifierKey);
       return NextResponse.json(
         {
           error: {
@@ -103,6 +118,8 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
+
+    clearRateLimit(identifierKey);
 
     // Fetch gym and default branch
     const gym = await Gym.findById(user.gymId);

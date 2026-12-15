@@ -25,9 +25,11 @@ export async function GET(
       );
     }
 
+    const trainerPop = member.trainerId as unknown as { _id?: { toString(): string }; name?: string; toString(): string } | null | undefined;
+
     // Security Check: Trainer can view training details for assigned or unassigned members (never other trainers' members)
     if (role === "trainer") {
-      const assignedTrainerId = (member as any).trainerId?._id?.toString() || (member as any).trainerId?.toString();
+      const assignedTrainerId = trainerPop?._id?.toString() || trainerPop?.toString();
       if (assignedTrainerId && assignedTrainerId !== userId) {
         return NextResponse.json(
           { error: { code: "FORBIDDEN", message: "Trainers can only view training details for their own members" } },
@@ -46,7 +48,8 @@ export async function GET(
       .sort({ createdAt: -1 })
       .lean();
 
-    const planSessionsTotal = (membership as any)?.planId?.sessions || 0;
+    const planPop = membership?.planId as unknown as { name?: string; sessions?: number } | null | undefined;
+    const planSessionsTotal = planPop?.sessions || 0;
 
     // Fetch active workout plan
     const workoutPlan = await WorkoutPlan.findOne({
@@ -95,11 +98,11 @@ export async function GET(
           name: member.name,
           phone: member.phone,
           memberCode: member.memberCode,
-          trainer: (member as any).trainerId ? { name: (member as any).trainerId.name } : null,
+          trainer: trainerPop ? { name: trainerPop.name } : null,
         },
         plan: membership
           ? {
-              name: (membership as any).planId?.name,
+              name: planPop?.name,
               totalSessions: planSessionsTotal,
               sessionsUsed,
               sessionsRemaining,
@@ -111,7 +114,7 @@ export async function GET(
               title: workoutPlan.title,
               notes: workoutPlan.notes,
               days: workoutPlan.days,
-              createdBy: (workoutPlan as any).createdBy?.name,
+              createdBy: (workoutPlan.createdBy as unknown as { name?: string } | null)?.name,
               updatedAt: workoutPlan.updatedAt,
             }
           : null,
@@ -121,14 +124,14 @@ export async function GET(
               title: dietPlan.title,
               notes: dietPlan.notes,
               meals: dietPlan.meals,
-              createdBy: (dietPlan as any).createdBy?.name,
+              createdBy: (dietPlan.createdBy as unknown as { name?: string } | null)?.name,
               updatedAt: dietPlan.updatedAt,
             }
           : null,
-        ptSessions: ptSessions.map((s: any) => ({
+        ptSessions: ptSessions.map((s) => ({
           id: s._id.toString(),
           date: s.date,
-          trainerName: s.trainerId?.name || "Trainer",
+          trainerName: (s.trainerId as unknown as { name?: string } | null)?.name || "Trainer",
           notes: s.notes,
         })),
         parqForm: parqForm
@@ -144,7 +147,7 @@ export async function GET(
           : null,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/members/[id]/training error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch training data" } },

@@ -3,9 +3,10 @@ import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
 import { Membership, Invoice, Message, Gym } from "@/models";
 import { getTodayStartEndUTC } from "@/lib/dates";
+import { resolveBranchScope, getDeletedMemberIds } from "@/lib/scope";
 
 export async function GET(req: NextRequest) {
-  const authResult = await requireAuth();
+  const authResult = await requireAuth(["owner", "manager", "receptionist"]);
   if ("response" in authResult) return authResult.response;
 
   const { auth } = authResult;
@@ -15,18 +16,27 @@ export async function GET(req: NextRequest) {
   try {
     await connectDB();
 
+    const branchId = await resolveBranchScope(auth, searchParams);
+    const deletedMemberIds = await getDeletedMemberIds(auth.gymId);
+
     const gym = await Gym.findById(auth.gymId);
     const expiringSoonDays = gym?.settings?.expiringSoonDays || 3;
 
     const now = new Date();
     const { start: todayStart } = getTodayStartEndUTC();
 
-    // 1. Calculate count for Expiring Soon (ending in next 3 days)
+    const baseScope: Record<string, unknown> = {
+      gymId: auth.gymId,
+      memberId: { $nin: deletedMemberIds },
+    };
+    if (branchId) baseScope.branchId = branchId;
+
+    // 1. Calculate count for Expiring Soon (ending in next N days)
     const expiringTarget = new Date();
     expiringTarget.setDate(expiringTarget.getDate() + expiringSoonDays);
 
     const expiringMemberships = await Membership.find({
-      gymId: auth.gymId,
+      ...baseScope,
       status: "active",
       endDate: { $gte: now, $lte: expiringTarget },
     })
@@ -38,7 +48,7 @@ export async function GET(req: NextRequest) {
     expiredPastTarget.setDate(expiredPastTarget.getDate() - 3);
 
     const expiredMemberships = await Membership.find({
-      gymId: auth.gymId,
+      ...baseScope,
       endDate: { $gte: expiredPastTarget, $lt: now },
       status: { $in: ["active", "expired"] },
     })
@@ -47,7 +57,7 @@ export async function GET(req: NextRequest) {
 
     // 3. Calculate count for Pending Dues (invoices with balance > 0)
     const duesInvoices = await Invoice.find({
-      gymId: auth.gymId,
+      ...baseScope,
       balance: { $gt: 0 },
       status: { $ne: "void" },
     })
@@ -60,23 +70,31 @@ export async function GET(req: NextRequest) {
       sharedAt: { $gte: todayStart },
     }).populate("sharedBy", "name");
 
+    interface PopulatedMember {
+      _id: { toString(): string };
+      name: string;
+      phone: string;
+      memberCode: string;
+      photo?: string;
+    }
+
     const messageMap = new Map<string, { sharedAt: Date; sharedByName?: string }>();
     for (const msg of todayMessages) {
       const key = `${msg.memberId.toString()}_${msg.type}`;
       messageMap.set(key, {
         sharedAt: msg.sharedAt,
-        sharedByName: (msg.sharedBy as any)?.name || "Staff",
+        sharedByName: (msg.sharedBy as unknown as { name?: string } | null)?.name || "Staff",
       });
     }
 
     // Format output based on requested tab
-    let items: any[] = [];
+    let items: Record<string, unknown>[] = [];
 
     if (type === "expiring") {
       items = expiringMemberships
         .filter((ms) => ms.memberId)
         .map((ms) => {
-          const m = ms.memberId as any;
+          const m = ms.memberId as unknown as PopulatedMember;
           const reminderInfo = messageMap.get(`${m._id.toString()}_reminder_expiring`);
           const daysLeft = Math.ceil(
             (new Date(ms.endDate).getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
@@ -104,7 +122,7 @@ export async function GET(req: NextRequest) {
       items = expiredMemberships
         .filter((ms) => ms.memberId)
         .map((ms) => {
-          const m = ms.memberId as any;
+          const m = ms.memberId as unknown as PopulatedMember;
           const reminderInfo = messageMap.get(`${m._id.toString()}_reminder_expired`);
           const daysExpired = Math.max(
             1,
@@ -133,7 +151,7 @@ export async function GET(req: NextRequest) {
       items = duesInvoices
         .filter((inv) => inv.memberId)
         .map((inv) => {
-          const m = inv.memberId as any;
+          const m = inv.memberId as unknown as PopulatedMember;
           const reminderInfo = messageMap.get(`${m._id.toString()}_reminder_dues`);
           const daysOverdue = Math.max(
             0,

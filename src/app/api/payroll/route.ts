@@ -31,7 +31,22 @@ export async function GET(req: NextRequest) {
       isActive: true,
     }).lean();
 
-    const runs: any[] = [];
+    interface PayrollRunSummaryRow {
+      id: string;
+      staff: { id: string; name: string; phone: string; role: string };
+      month: string;
+      baseSalary: number;
+      commission: number;
+      deductions: number;
+      leaveDays: number;
+      netPay: number;
+      status: string;
+      paidAt?: Date;
+      expenseId?: string;
+      notes?: string;
+    }
+
+    const runs: PayrollRunSummaryRow[] = [];
 
     for (const staff of staffMembers) {
       let run = await PayrollRun.findOne({
@@ -122,7 +137,7 @@ export async function GET(req: NextRequest) {
         },
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/payroll error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to fetch payroll" } },

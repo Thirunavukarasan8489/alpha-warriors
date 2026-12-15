@@ -8,7 +8,7 @@ interface DateTextProps {
 }
 
 export function DateText({ date, type = "date", className = "" }: DateTextProps) {
-  if (!date) return <span className={`text-gray-400 ${className}`}>—</span>;
+  if (!date) return <span className={`text-gray-600 ${className}`}>—</span>;
 
   let text = "";
   if (type === "time") text = formatTime(date);

@@ -2,7 +2,7 @@
 
 - **Routes:** `/staff`, `/staff/new`, `/staff/[id]`
 - **Phase:** 2 (payroll in phase 3)
-- **Roles:** owner (manager can view)
+- **Roles:** owner (full CRUD across roles), manager (CRUD on `receptionist` & `trainer` in assigned branch; owner and peer managers hidden from manager API responses)
 - **Reads / writes:** `users`
 
 ## Purpose
@@ -21,7 +21,7 @@ Defined in `AGENTS.md` and enforced by `lib/rbac.ts`. This screen only assigns t
 | Add staff | Creates the user with a one-time password shown once. **Share** opens WhatsApp with the sign-in details for the owner to send | `POST /api/staff` |
 | Change role or branches | Takes effect on the next request | `PATCH /api/staff/:id` |
 | Reset password | New one-time password shown once, same Share button | `POST /api/staff/:id/reset-password` |
-| Deactivate | Blocks sign-in. History stays. Owner cannot deactivate themselves | `PATCH /api/staff/:id` |
+| Deactivate / Delete | Blocks sign-in (`PATCH`) or removes staff account (`DELETE` with `AuditLog`). Owner cannot deactivate/delete themselves; managers cannot modify/delete owners or peer managers | `PATCH /api/staff/:id`, `DELETE /api/staff/:id` |
 
 ## Rules
 - The owner role belongs to the gym creator and cannot be removed.

@@ -4,6 +4,55 @@ import { requireAuth } from "@/lib/rbac";
 import { Member, Membership, Plan, Invoice, Payment, Gym } from "@/models";
 import { sanitizePhone } from "@/lib/validation";
 import { rupeesToPaise } from "@/lib/money";
+import { addDays, getStartOfDay } from "@/lib/dates";
+import { resolveBranchScope } from "@/lib/scope";
+
+function parseImportDate(raw: unknown): Date | null {
+  if (raw === undefined || raw === null) return null;
+  const str = String(raw).trim();
+  if (!str) return null;
+
+  const maxYear = new Date().getUTCFullYear() + 10;
+
+  // Strict YYYY-MM-DD calendar validation (prevents JS 2026-02-30 rollover to March 2)
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (ymd) {
+    const year = Number(ymd[1]);
+    const month = Number(ymd[2]);
+    const day = Number(ymd[3]);
+    if (year < 1990 || year > maxYear || month < 1 || month > 12 || day < 1 || day > 31) {
+      return null;
+    }
+    const utcCheck = new Date(Date.UTC(year, month - 1, day));
+    if (
+      utcCheck.getUTCFullYear() !== year ||
+      utcCheck.getUTCMonth() + 1 !== month ||
+      utcCheck.getUTCDate() !== day
+    ) {
+      return null;
+    }
+    return getStartOfDay(str);
+  }
+
+  // ISO datetime fallback
+  if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+    const dt = new Date(str);
+    if (Number.isNaN(dt.getTime())) return null;
+    const year = dt.getUTCFullYear();
+    if (year < 1990 || year > maxYear) return null;
+    return getStartOfDay(dt);
+  }
+
+  return null;
+}
+
+interface ImportPlanRef {
+  _id: unknown;
+  name: string;
+  durationDays?: number;
+  price: number;
+  taxPercent?: number;
+}
 
 interface ImportRow {
   name: string;
@@ -48,13 +97,19 @@ export async function POST(req: NextRequest) {
     const existingPhoneSet = new Set(existingMembers.map((m) => m.phone));
 
     const plans = await Plan.find({ gymId: auth.gymId, isActive: true });
-    const planMap = new Map<string, any>();
+    const planMap = new Map<string, ImportPlanRef>();
     for (const p of plans) {
-      planMap.set(p.name.toLowerCase().trim(), p);
+      planMap.set(p.name.toLowerCase().trim(), p as unknown as ImportPlanRef);
     }
 
     const seenPhonesInFile = new Set<string>();
-    const validRows: (ImportRow & { cleanPhone: string; plan?: any; rowIndex: number })[] = [];
+    const validRows: (ImportRow & {
+      cleanPhone: string;
+      plan?: ImportPlanRef | null;
+      parsedStartDate?: Date;
+      parsedEndDate?: Date;
+      rowIndex: number;
+    })[] = [];
     const errors: { row: number; name: string; phone: string; issue: string }[] = [];
 
     // Validation Pass
@@ -98,12 +153,53 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      let parsedStartDate: Date | undefined;
+      if (row.startDate !== undefined && String(row.startDate).trim() !== "") {
+        const dt = parseImportDate(row.startDate);
+        if (!dt) {
+          errors.push({
+            row: rowNum,
+            name,
+            phone: cleanPhone,
+            issue: `Invalid startDate "${row.startDate}". Use YYYY-MM-DD format.`,
+          });
+          return;
+        }
+        parsedStartDate = dt;
+      }
+
+      let parsedEndDate: Date | undefined;
+      if (row.endDate !== undefined && String(row.endDate).trim() !== "") {
+        const dt = parseImportDate(row.endDate);
+        if (!dt) {
+          errors.push({
+            row: rowNum,
+            name,
+            phone: cleanPhone,
+            issue: `Invalid endDate "${row.endDate}". Use YYYY-MM-DD format.`,
+          });
+          return;
+        }
+        if (parsedStartDate && dt < parsedStartDate) {
+          errors.push({
+            row: rowNum,
+            name,
+            phone: cleanPhone,
+            issue: "endDate cannot be before startDate",
+          });
+          return;
+        }
+        parsedEndDate = dt;
+      }
+
       seenPhonesInFile.add(cleanPhone);
       validRows.push({
         ...row,
         name,
         cleanPhone,
         plan: matchedPlan,
+        parsedStartDate,
+        parsedEndDate,
         rowIndex: rowNum,
       });
     });
@@ -127,6 +223,7 @@ export async function POST(req: NextRequest) {
     }
 
     // COMMIT mode: Import valid rows
+    const targetBranchId = (await resolveBranchScope(auth, req.nextUrl.searchParams)) || auth.branchId;
     let nextCodeNum = gym.settings.nextMemberCodeNumber || 1;
     let nextInvNum = gym.settings.nextInvoiceNumber || 1;
     const prefix = gym.settings.memberCodePrefix || "AW-";
@@ -138,36 +235,31 @@ export async function POST(req: NextRequest) {
       const memberCode = `${prefix}${String(nextCodeNum).padStart(4, "0")}`;
       nextCodeNum += 1;
 
+      const joinedDate = item.parsedStartDate || getStartOfDay(new Date());
+
       // Create Member
       const member = await Member.create({
         gymId: auth.gymId,
-        branchId: auth.branchId,
+        branchId: targetBranchId,
         name: item.name,
         phone: item.cleanPhone,
         memberCode,
-        joinedAt: item.startDate ? new Date(item.startDate) : new Date(),
+        joinedAt: joinedDate,
       });
 
       // If a plan was matched, create Membership & Invoice
       if (item.plan) {
         const plan = item.plan;
-        const startDate = item.startDate ? new Date(item.startDate) : new Date();
+        const startDate = item.parsedStartDate || getStartOfDay(new Date());
         const durationDays = plan.durationDays || 30;
+        const endDate = item.parsedEndDate || addDays(startDate, durationDays);
 
-        let endDate: Date;
-        if (item.endDate) {
-          endDate = new Date(item.endDate);
-        } else {
-          endDate = new Date(startDate);
-          endDate.setDate(endDate.getDate() + durationDays);
-        }
-
-        const now = new Date();
+        const now = getStartOfDay(new Date());
         const membershipStatus = endDate < now ? "expired" : "active";
 
         const membership = await Membership.create({
           gymId: auth.gymId,
-          branchId: auth.branchId,
+          branchId: targetBranchId,
           memberId: member._id,
           planId: plan._id,
           planName: plan.name,
@@ -189,7 +281,7 @@ export async function POST(req: NextRequest) {
 
         const invoice = await Invoice.create({
           gymId: auth.gymId,
-          branchId: auth.branchId,
+          branchId: targetBranchId,
           memberId: member._id,
           membershipId: membership._id,
           invoiceNumber,

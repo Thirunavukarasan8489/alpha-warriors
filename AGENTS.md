@@ -19,7 +19,7 @@ Each screen has one file in `docs/screens/`. A screen file says: route, phase, r
 
 Rules for agents:
 1. Before building or changing a screen, read its file and the files of the screens it connects to.
-2. Build to the "Done when" list. Tick it in the file when finished and set the status in section 4.
+2. Build to the "Done when" list. Tick it in the file when finished and set the status in section 9.
 3. If you change a route, field, API call or connection, update the screen file and every file that points to it in the same change.
 4. If a screen file and this file disagree, this file wins for conventions (section 6), the screen file wins for that screen's behaviour. Fix the disagreement.
 
@@ -198,28 +198,34 @@ Indexes on day one: `members(gymId, phone)` unique, `members(gymId, name)`, `mem
 
 | # | Screen | Route | Phase | Status | Notes |
 | --- | --- | --- | --- | --- | --- |
-| 01 | Login and register | `/login`, `/register` | 1 | **Done** | Multi-tenant org onboarding, JWT httpOnly cookie auth, Alpha Warriors branding |
-| 02 | Dashboard | `/` | 1 | **Done** | Real-time stats (Monthly Collection, Check-ins, Expiring alerts, Dues), quick shortcuts |
-| 03 | Members list | `/members` | 1 | **Done** | Search, status filters, mobile cards / desktop table, responsive list |
-| 04 | Add or edit member | `/members/new`, `/members/[id]/edit` | 1 | **Done** | Canvas photo resizing, unique phone check, initial plan & split payments |
-| 05 | Member profile | `/members/[id]` | 1 | **Done** | History tabs (Memberships, Invoices, Attendance, Notes), digital QR modal |
-| 06 | Collect payment (modal) | UI component | 1 | **Done** | Multi-mode split rows (Cash, UPI, Card, Bank), auto balance update |
-| 07 | Membership actions | Modals on `05` | 1–2 | **Done** | Renew, Freeze, Resume, Extend, Upgrade (unused credit), Terminate |
-| 08 | Attendance | `/attendance` | 1 | **Done** | Fast-search check-in, 1-tap undo, QR scanner modal, Missed 7+ days tab with WhatsApp |
-| 09 | Plans | `/plans` | 1 | **Done** | Subscription packages, GST tax calculation, session quotas, active toggle |
-| 10 | Payments and dues | `/payments` | 1 | **Done** | Transactions log, mode breakdowns, pending dues list with WhatsApp remind |
-| 11 | Reports | `/reports` | 1–2 | **Done** | Daily attendance, expiring memberships, monthly revenue, trends, CSV export |
-| 12 | Invoices | `/invoices`, `/invoices/[id]`, `/i/[token]` | 2 | **Done** | Print stylesheet, public verified receipt page (`/i/[token]`), revocable share token |
-| 13 | Reminders | `/reminders` | 2 | **Done** | Expiring, Expired, and Dues tabs; Next-member queue mode; manual WhatsApp links |
+| 01 | Login and register | `/login`, `/register` | 1 | **Done** | Multi-tenant org onboarding, JWT httpOnly cookie auth, failure-only login rate limiter (`B-013`), consistent `sanitizePhone` (`B-011`) |
+| 02 | Dashboard | `/` | 1 | **Done** | Real-time stats (Monthly Collection, Check-ins, Expiring alerts, Dues), soft-delete exclusion (`B-008`), branch scope (`B-004`), WCAG 2 AA (`B-012`) |
+| 03 | Members list | `/members` | 1 | **Done** | Search (`sanitizePhone`), status filters, mobile cards / desktop table, responsive list |
+| 04 | Add or edit member | `/members/new`, `/members/[id]/edit` | 1 | **Done** | Canvas photo cropper (`<=10MB` raster MIME `B-010`), unique phone check (`B-011`), 1-month admission fee, atomic rollback (`B-015`) |
+| 05 | Member profile | `/members/[id]` | 1 | **Done** | History tabs, digital QR modal, 2-tier mobile grid, trainer finance redaction & RBAC |
+| 06 | Collect payment (modal) | UI component | 1 | **Done** | Multi-mode split rows, atomic invoice balance update preventing concurrent overpay (`B-001`) |
+| 07 | Membership actions | Modals on `05` | 1–2 | **Done** | Renew, Freeze, Resume, Extend, Upgrade (unused credit), Terminate with RBAC (`B-006`) & rollback (`B-015`) |
+| 08 | Attendance | `/attendance` | 1 | **Done** | Fast-search check-in, 1-tap undo, QR scanner, Missed 7+ days WhatsApp, front-desk RBAC (`B-007`), soft-delete exclusion (`B-008`) |
+| 09 | Plans | `/plans` | 1 | **Done** | Subscription packages, 1-month-only admission fee, GST tax, session quotas, active toggle |
+| 10 | Payments and dues | `/payments` | 1 | **Done** | Transactions log (incl. POS sales `B-005`), atomic void, pending dues with soft-delete exclusion (`B-008`) |
+| 11 | Reports | `/reports` | 1–2 | **Done** | Daily collection, expiring, dues, trends, CSV export, strict branch & role isolation (`B-004`, `B-008`) |
+| 12 | Invoices | `/invoices`, `/invoices/[id]`, `/i/[token]` | 2 | **Done** | Print stylesheet, public verified receipt page (`/i/[token]`), revocable share token, soft-delete exclusion (`B-008`) |
+| 13 | Reminders | `/reminders` | 2 | **Done** | Expiring, Expired, and Dues tabs; Next-member queue mode; manual WhatsApp links; front-desk RBAC (`B-003`) |
 | 14 | Expenses | `/expenses` | 2 | **Done** | Monthly overhead picker, category pills, soft delete; Owner & Manager only |
 | 15 | Staff | `/staff`, `/staff/new`, `/staff/[id]` | 2 | **Done** | Role assignment, one-time temporary passwords, WhatsApp credential sharing, RBAC |
-| 16 | Settings | `/settings` | 2 | **Done** | Gym profile, GSTIN, billing sequences (`INV-`, `AW-`), templates, CSV dry-run import |
+| 16 | Settings | `/settings` | 2 | **Done** | Gym profile, GSTIN, billing sequences (`INV-`, `AW-`), templates, strict-date CSV dry-run import (`B-009`) |
 | 17 | Leads | `/leads` | 3 | **Done** | Pipeline CRM, walk-in inquiries, trial workouts, overdue follow-ups first, 1-tap convert to member |
-| 18 | Sales | `/sales` | 3 | **Done** | POS merchandise/supplements cart, stock tracking, low-stock badges, split payments, receipts, void with stock restoration |
+| 18 | Sales | `/sales` | 3 | **Done** | POS cart, stock tracking, receipts written to `payments` (`B-005`), void with stock/payment reversal, atomic rollback (`B-015`) |
 | 19 | Training | `/members/[id]/training`, `/parq/[token]` | 3 | **Done** | Workout routines, meal plans, PT session quotas, digital PAR-Q questionnaire with medical advisories |
-| 20 | Branches | `/settings/branches` | 3 | **Done** | Multi-location management, header branch switcher, RBAC location scoping |
-| 21 | Payroll | `/staff/payroll` | 3 | **Done** | Monthly base salary + sales commissions, leave deductions, 1-click payout feeding salary expenses |
-| 22 | Member portal | `/portal/[token]` | 3 | **Done** | Athlete self-service pass: digital check-in QR, remaining days, invoice receipts, workouts & diet |
+| 20 | Branches | `/settings/branches` | 3 | **Done** | Multi-location management, accessible branch switcher (`B-012`), server-enforced branch scoping (`B-004`) |
+| 21 | Payroll | `/staff/payroll` | 3 | **Done** | Monthly base salary + sales commissions, leave deductions, 1-click payout with Expense rollback (`B-015`) |
+| 22 | Member portal | `/portal/[token]` | 3 | **Done** | Athlete self-service pass: QR, IST `daysLeft` matching dashboard (`B-002`), receipts, workouts & diet |
+
+### Confirmed Product Decisions (`FIX_LOG.md`)
+1. **Branch Scope Fallback (Root Cause B):** Non-owners passing unauthorized or cross-gym `branchId` query/body parameters are ignored and scoped strictly to their assigned branch; Owners may query `"all"` or any valid branch belonging to their gym.
+2. **Trainer Attendance (`B-007`):** Trainers cannot mark or undo attendance (`403` on `POST /api/attendance` and `DELETE /api/attendance/[id]`), matching the role matrix in section 6.
+3. **Admission Fee on Rejoining:** Renewals and rejoins never re-charge the 1-Month admission fee (applied only on initial enrollment in `POST /api/members`).
+4. **Days Left on Last Day (`B-002`):** Uses `getDaysDifference(endDate, getStartOfDay(now))`: on the expiry calendar day (`endDate === todayStart`), `daysLeft = 0`; when expired, `daysLeft = 0`; when frozen, remaining positive days are preserved.
 
 ---
 
@@ -412,3 +418,13 @@ Indexes on day one: `members(gymId, phone)` unique, `members(gymId, name)`, `mem
    - Generative AI coaching assistance for trainers to automatically draft personalized workout splits and macronutrient meal plans based on athlete goals and PAR-Q responses.
 6. **Custom Domain & Vercel Production Deployment**:
    - Final DNS mapping (e.g. `app.alphawarriors.in`) and production environment variables on Vercel.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

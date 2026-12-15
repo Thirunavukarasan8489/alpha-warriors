@@ -51,3 +51,13 @@ export function paiseToRupees(paise: number = 0): number {
   return Math.round(paise) / 100;
 }
 
+/**
+ * Generate a unique sequential-style receipt/payment number across all payment flows
+ * (membership collection, registration, renewals, POS sales).
+ */
+export function generatePaymentNumber(): string {
+  const ts = Date.now().toString().slice(-6);
+  const rand = Math.floor(100 + Math.random() * 900);
+  return `RCPT-${ts}-${rand}`;
+}
+

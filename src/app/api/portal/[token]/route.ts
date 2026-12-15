@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Member, Gym, Membership, Invoice, Attendance, WorkoutPlan, DietPlan } from "@/models";
-import { getDaysDifference, getTodayStartEndUTC } from "@/lib/dates";
+import { getDaysDifference, getStartOfDay, getTodayStartEndUTC } from "@/lib/dates";
+import { resolveEffectiveMembershipStatus } from "@/lib/status";
 import crypto from "crypto";
 
 export async function GET(
@@ -40,17 +41,21 @@ export async function GET(
       .sort({ createdAt: -1 })
       .lean();
 
-    let planData: any = null;
+    let planData: Record<string, unknown> | null = null;
     if (membership) {
-      const now = new Date();
-      const isExpired = new Date(membership.endDate) < now;
-      const daysLeft = Math.max(0, getDaysDifference(now, new Date(membership.endDate)));
+      const todayStart = getStartOfDay(new Date());
+      const effectiveStatus = resolveEffectiveMembershipStatus(membership.status, membership.endDate);
+      const rawDaysLeft = getDaysDifference(new Date(membership.endDate), todayStart);
+      const daysLeft =
+        effectiveStatus === "expired" || effectiveStatus === "ended"
+          ? 0
+          : Math.max(0, rawDaysLeft);
 
       planData = {
-        planName: (membership as any).planId?.name || "Gym Membership",
+        planName: (membership as unknown as { planId?: { name?: string }; planName?: string }).planId?.name || membership.planName || "Gym Membership",
         startDate: membership.startDate,
         endDate: membership.endDate,
-        status: isExpired ? "expired" : membership.status,
+        status: effectiveStatus,
         daysLeft,
       };
     }
@@ -149,7 +154,7 @@ export async function GET(
           : null,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET /api/portal/[token] error:", error);
     return NextResponse.json(
       { error: { code: "SERVER_ERROR", message: "Failed to load member portal" } },

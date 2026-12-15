@@ -92,7 +92,10 @@ export default function LeadsPage() {
   };
 
   useEffect(() => {
-    fetchLeads();
+    const t = setTimeout(() => {
+      void fetchLeads();
+    }, 0);
+    return () => clearTimeout(t);
   }, [selectedStatusTab]);
 
   useEffect(() => {
@@ -192,7 +195,7 @@ export default function LeadsPage() {
           <button
             type="button"
             onClick={() => router.back()}
-            className="md:hidden p-2 rounded-xl text-gray-500 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
+            className="md:hidden p-2 rounded-xl text-gray-600 hover:text-gray-900 bg-white border border-gray-200 shadow-2xs transition shrink-0 cursor-pointer touch-manipulation"
             title="Go back"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -202,7 +205,7 @@ export default function LeadsPage() {
               <Flame className="w-6 h-6 text-red-600" />
               Leads & Inquiries
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">
               Track prospective warriors from first enquiry to gym membership
             </p>
           </div>
@@ -241,7 +244,7 @@ export default function LeadsPage() {
                       Overdue
                     </span>
                   </div>
-                  <p className="text-xs text-gray-500 mt-0.5">{lead.phone}</p>
+                  <p className="text-xs text-gray-600 mt-0.5">{lead.phone}</p>
                   {lead.interest && (
                     <p className="text-xs text-gray-700 font-medium mt-1">Goal: {lead.interest}</p>
                   )}
@@ -255,7 +258,7 @@ export default function LeadsPage() {
                 <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center gap-2">
                   <button
                     onClick={() => openWhatsAppGreeting(lead)}
-                    className="flex-1 py-1.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition"
+                    className="flex-1 py-1.5 px-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition"
                   >
                     <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
                   </button>
@@ -275,7 +278,7 @@ export default function LeadsPage() {
       {/* Search and Status Chips */}
       <div className="flex flex-col sm:flex-row gap-3">
         <form onSubmit={handleSearchSubmit} className="relative flex-1">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-gray-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Search by name, phone or goal..."
@@ -320,7 +323,7 @@ export default function LeadsPage() {
         <div className="p-12 text-center bg-white rounded-2xl border border-gray-200">
           <Flame className="w-12 h-12 text-gray-300 mx-auto mb-2" />
           <h3 className="font-bold text-gray-900 text-base">No Leads Found</h3>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-600 mt-1">
             {search ? "No leads matched your search query." : "No enquiries currently in this pipeline."}
           </p>
         </div>
@@ -339,7 +342,7 @@ export default function LeadsPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="font-black text-base text-gray-900">{lead.name}</h3>
-                      <p className="text-xs text-gray-500 font-medium">{lead.phone}</p>
+                      <p className="text-xs text-gray-600 font-medium">{lead.phone}</p>
                     </div>
                     <span
                       className={`text-[10px] font-extrabold uppercase tracking-wide px-2.5 py-0.5 rounded-full border ${statusConfig.badge}`}
@@ -359,7 +362,7 @@ export default function LeadsPage() {
                     </p>
                     {lead.followUpDate && (
                       <p className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-gray-400" />
+                        <Clock className="w-3.5 h-3.5 text-gray-600" />
                         <span>Follow-up: {formatDate(lead.followUpDate)}</span>
                       </p>
                     )}
@@ -379,7 +382,7 @@ export default function LeadsPage() {
                       href={`/members/${lead.convertedMember.id}`}
                       className="w-full py-2 px-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-emerald-100 transition"
                     >
-                      <UserCheck className="w-4 h-4 text-emerald-600" />
+                      <UserCheck className="w-4 h-4 text-emerald-700" />
                       Warrior: {lead.convertedMember.name} ({lead.convertedMember.memberCode})
                       <ExternalLink className="w-3 h-3 ml-auto" />
                     </Link>
@@ -387,7 +390,7 @@ export default function LeadsPage() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => openWhatsAppGreeting(lead)}
-                        className="flex-1 py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"
+                        className="flex-1 py-2 px-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-2xs"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         WhatsApp
@@ -404,8 +407,9 @@ export default function LeadsPage() {
 
                   {/* Status Switcher Selector */}
                   <div className="flex items-center justify-between text-[11px] pt-1">
-                    <span className="font-semibold text-gray-400">Move status:</span>
+                    <span className="font-semibold text-gray-600">Move status:</span>
                     <select
+                      aria-label="Move lead status"
                       value={lead.status}
                       onChange={(e) =>
                         handleStatusChange(lead.id, e.target.value as Lead["status"])
@@ -478,6 +482,7 @@ export default function LeadsPage() {
                     Enquiry Source
                   </label>
                   <select
+                    aria-label="Lead source"
                     value={formSource}
                     onChange={(e) => setFormSource(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-red-600/30 focus:border-red-600"

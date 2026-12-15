@@ -27,6 +27,35 @@ import { WhatsAppTemplates } from "@/lib/whatsapp";
 import { toInputDateString, addDays } from "@/lib/dates";
 import { useToast } from "@/components/Toast";
 
+interface PaymentModeEntry {
+  mode: string;
+  amount: number;
+}
+
+interface PaymentRecord {
+  id: string;
+  paymentNumber: string;
+  amount: number;
+  modes: PaymentModeEntry[];
+  receivedAt: string;
+  receivedByName?: string;
+  isVoid: boolean;
+  voidReason?: string;
+  invoiceNumber?: string;
+  saleId?: string | null;
+  member?: { id: string; name: string; phone: string; memberCode: string } | null;
+}
+
+interface DueRow {
+  invoiceId: string;
+  invoiceNumber: string;
+  issueDate: string;
+  totalAmount: number;
+  balance: number;
+  daysOverdue?: number;
+  member: { id: string; name: string; phone: string; memberCode: string };
+}
+
 function PaymentsContent() {
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") === "dues" ? "dues" : "transactions";
@@ -35,7 +64,7 @@ function PaymentsContent() {
   const [activeTab, setActiveTab] = useState<"transactions" | "dues">(initialTab);
 
   // Transactions State
-  const [payments, setPayments] = useState<any[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [totals, setTotals] = useState<{ totalReceived: number; byMode: Record<string, number> }>({
     totalReceived: 0,
     byMode: {},
@@ -45,7 +74,7 @@ function PaymentsContent() {
   const [loadingPayments, setLoadingPayments] = useState(true);
 
   // Dues State
-  const [duesData, setDuesData] = useState<{ totalDues: number; count: number; rows: any[] }>({
+  const [duesData, setDuesData] = useState<{ totalDues: number; count: number; rows: DueRow[] }>({
     totalDues: 0,
     count: 0,
     rows: [],
@@ -59,7 +88,7 @@ function PaymentsContent() {
   } | null>(null);
 
   // Void Modal
-  const [paymentToVoid, setPaymentToVoid] = useState<any | null>(null);
+  const [paymentToVoid, setPaymentToVoid] = useState<PaymentRecord | null>(null);
   const [voidReason, setVoidReason] = useState("");
   const [isVoiding, setIsVoiding] = useState(false);
 
@@ -68,7 +97,7 @@ function PaymentsContent() {
     try {
       const todayStr = toInputDateString(new Date());
       let from = "";
-      let to = todayStr;
+      const to = todayStr;
 
       if (dateFilter === "today") {
         from = todayStr;
@@ -112,11 +141,14 @@ function PaymentsContent() {
   };
 
   useEffect(() => {
-    if (activeTab === "transactions") {
-      loadTransactions();
-    } else {
-      loadDues();
-    }
+    const t = setTimeout(() => {
+      if (activeTab === "transactions") {
+        void loadTransactions();
+      } else {
+        void loadDues();
+      }
+    }, 0);
+    return () => clearTimeout(t);
   }, [activeTab, dateFilter, selectedMode]);
 
   const handleVoidPayment = async (e: React.FormEvent) => {
@@ -154,7 +186,7 @@ function PaymentsContent() {
       p.member?.name || "Member",
       p.member?.phone || "",
       (p.amount / 100).toString(),
-      p.modes.map((m: any) => m.mode).join("+"),
+      p.modes.map((m) => m.mode).join("+"),
       new Date(p.receivedAt).toLocaleString("en-IN"),
       p.isVoid ? "VOID" : "VALID",
     ]);
@@ -178,7 +210,7 @@ function PaymentsContent() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">Payments & Dues</h1>
-          <p className="text-xs text-gray-500">Track collections, payment splits and outstanding balances</p>
+          <p className="text-xs text-gray-600">Track collections, payment splits and outstanding balances</p>
         </div>
 
         {activeTab === "transactions" && (
@@ -201,7 +233,7 @@ function PaymentsContent() {
           className={`px-4 py-2 text-xs sm:text-sm font-bold border-b-2 transition ${
             activeTab === "transactions"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           Transactions Log
@@ -213,7 +245,7 @@ function PaymentsContent() {
           className={`px-4 py-2 text-xs sm:text-sm font-bold border-b-2 transition ${
             activeTab === "dues"
               ? "border-red-600 text-red-600"
-              : "border-transparent text-gray-500 hover:text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
           }`}
         >
           Pending Dues ({duesData.count})
@@ -244,7 +276,7 @@ function PaymentsContent() {
                       key={mode}
                       className="px-2.5 py-1 bg-slate-800 rounded-lg text-slate-300 font-medium"
                     >
-                      <span className="uppercase text-[10px] text-gray-400 mr-1">{mode}:</span>
+                      <span className="uppercase text-[10px] text-slate-300 mr-1">{mode}:</span>
                       <MoneyText paise={amt} />
                     </span>
                   );
@@ -274,6 +306,7 @@ function PaymentsContent() {
               <div className="flex items-center gap-1.5">
                 <span className="text-slate-400 text-xs">Mode:</span>
                 <select
+                  aria-label="Filter by payment mode"
                   value={selectedMode}
                   onChange={(e) => setSelectedMode(e.target.value)}
                   className="bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-red-500 cursor-pointer"
@@ -293,7 +326,7 @@ function PaymentsContent() {
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
               <h3 className="font-bold text-sm text-gray-900">Receipts & Transactions</h3>
-              <span className="text-xs text-gray-400 font-medium">{payments.length} transactions</span>
+              <span className="text-xs text-gray-600 font-medium">{payments.length} transactions</span>
             </div>
 
             {loadingPayments ? (
@@ -329,7 +362,7 @@ function PaymentsContent() {
                               {p.member.name}
                             </Link>
                           ) : (
-                            <span className="text-gray-400">Member</span>
+                            <span className="text-gray-600">Member</span>
                           )}
 
                           {p.isVoid && (
@@ -339,7 +372,7 @@ function PaymentsContent() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 text-[11px] text-gray-400 mt-0.5">
+                        <div className="flex items-center gap-1.5 text-[11px] text-gray-600 mt-0.5">
                           <span className="font-mono">{p.paymentNumber}</span>
                           <span>•</span>
                           <span>Invoice {p.invoiceNumber}</span>
@@ -359,13 +392,13 @@ function PaymentsContent() {
                       <div className="sm:text-right">
                         <span
                           className={`text-sm font-black ${
-                            p.isVoid ? "line-through text-gray-400" : "text-emerald-700"
+                            p.isVoid ? "line-through text-gray-600" : "text-emerald-700"
                           }`}
                         >
                           <MoneyText paise={p.amount} />
                         </span>
-                        <div className="text-[10px] text-gray-400 font-medium">
-                          {p.modes.map((m: any) => `${m.mode.toUpperCase()}: ₹${m.amount / 100}`).join(" + ")}
+                        <div className="text-[10px] text-gray-600 font-medium">
+                          {p.modes.map((m) => `${m.mode.toUpperCase()}: ₹${m.amount / 100}`).join(" + ")}
                         </div>
                       </div>
 
@@ -380,7 +413,7 @@ function PaymentsContent() {
                             gym: "Alpha Warriors",
                             name: p.member?.name || "Member",
                             amount: formatPaise(p.amount),
-                            modes: p.modes.map((m: any) => m.mode.toUpperCase()).join(" + "),
+                            modes: p.modes.map((m) => m.mode.toUpperCase()).join(" + "),
                             date: new Date(p.receivedAt).toLocaleDateString("en-IN"),
                             invoiceNumber: p.paymentNumber,
                           })}
@@ -428,7 +461,7 @@ function PaymentsContent() {
           <div className="bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs">
             <div className="p-4 border-b border-gray-100 flex items-center justify-between">
               <h3 className="font-bold text-sm text-gray-900">Unpaid Invoices (Oldest First)</h3>
-              <span className="text-xs text-gray-400 font-medium">{duesData.rows.length} invoices</span>
+              <span className="text-xs text-gray-600 font-medium">{duesData.rows.length} invoices</span>
             </div>
 
             {loadingDues ? (
@@ -459,12 +492,12 @@ function PaymentsContent() {
                         >
                           {row.member.name}
                         </Link>
-                        <p className="text-[11px] text-gray-400 font-mono mt-0.5">
+                        <p className="text-[11px] text-gray-600 font-mono mt-0.5">
                           {row.member.memberCode} • {row.member.phone}
                         </p>
-                        <p className="text-[11px] text-gray-500 mt-0.5">
+                        <p className="text-[11px] text-gray-600 mt-0.5">
                           Invoice {row.invoiceNumber} • Issued <DateText date={row.issueDate} />
-                          {row.daysOverdue > 0 && (
+                          {(row.daysOverdue ?? 0) > 0 && (
                             <span className="text-rose-600 font-semibold ml-1">
                               ({row.daysOverdue} days overdue)
                             </span>
@@ -478,7 +511,7 @@ function PaymentsContent() {
                         <span className="text-sm font-black text-rose-600">
                           <MoneyText paise={row.balance} />
                         </span>
-                        <p className="text-[10px] text-gray-400">Total: {formatPaise(row.totalAmount)}</p>
+                        <p className="text-[10px] text-gray-600">Total: {formatPaise(row.totalAmount)}</p>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -502,7 +535,7 @@ function PaymentsContent() {
                               invoiceId: row.invoiceId,
                             })
                           }
-                          className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                          className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs transition"
                         >
                           Collect
                         </button>

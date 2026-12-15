@@ -17,10 +17,12 @@ export function SearchBox({
   className = "",
 }: SearchBoxProps) {
   const [localVal, setLocalVal] = useState(value);
+  const [prevValue, setPrevValue] = useState(value);
 
-  useEffect(() => {
+  if (prevValue !== value) {
+    setPrevValue(value);
     setLocalVal(value);
-  }, [value]);
+  }
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -34,9 +36,10 @@ export function SearchBox({
 
   return (
     <div className={`relative flex items-center w-full ${className}`}>
-      <Search className="absolute left-3 w-4 h-4 text-gray-400 pointer-events-none" />
+      <Search className="absolute left-3 w-4 h-4 text-gray-600 pointer-events-none" />
       <input
         type="text"
+        aria-label={placeholder}
         value={localVal}
         onChange={(e) => setLocalVal(e.target.value)}
         placeholder={placeholder}
@@ -49,7 +52,7 @@ export function SearchBox({
             setLocalVal("");
             onChange("");
           }}
-          className="absolute right-3 p-0.5 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition"
+          className="absolute right-3 p-0.5 rounded-full hover:bg-gray-100 text-gray-600 hover:text-gray-600 transition"
           aria-label="Clear search"
         >
           <X className="w-4 h-4" />

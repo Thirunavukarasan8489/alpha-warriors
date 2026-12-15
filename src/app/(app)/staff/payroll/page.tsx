@@ -50,7 +50,7 @@ export default function StaffPayrollPage() {
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthStr);
 
   const [payrollItems, setPayrollItems] = useState<PayrollItem[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Edit Modal State
@@ -82,7 +82,10 @@ export default function StaffPayrollPage() {
   };
 
   useEffect(() => {
-    loadPayroll();
+    const t = setTimeout(() => {
+      void loadPayroll();
+    }, 0);
+    return () => clearTimeout(t);
   }, [selectedMonth]);
 
   const handleEditClick = (item: PayrollItem) => {
@@ -172,7 +175,7 @@ export default function StaffPayrollPage() {
               <Banknote className="w-6 h-6 text-red-600" />
               Staff Payroll & Salary
             </h1>
-            <p className="text-xs sm:text-sm text-gray-500 font-medium">
+            <p className="text-xs sm:text-sm text-gray-600 font-medium">
               Calculate base salaries, sales commissions, leave deductions & disburse pay
             </p>
           </div>
@@ -184,6 +187,7 @@ export default function StaffPayrollPage() {
           <span className="text-xs font-bold text-gray-700">Month:</span>
           <input
             type="month"
+            aria-label="Select payroll month"
             value={selectedMonth}
             onChange={(e) => setSelectedMonth(e.target.value)}
             className="text-xs font-bold text-gray-900 bg-transparent focus:outline-none cursor-pointer"
@@ -195,7 +199,7 @@ export default function StaffPayrollPage() {
       {summary && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="p-4 rounded-2xl bg-white border border-gray-200 shadow-2xs">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600">
               Total Staff
             </p>
             <p className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
@@ -204,7 +208,7 @@ export default function StaffPayrollPage() {
           </div>
 
           <div className="p-4 rounded-2xl bg-white border border-gray-200 shadow-2xs">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600">
               Base Salaries
             </p>
             <p className="text-xl sm:text-2xl font-black text-gray-900 mt-1">
@@ -213,16 +217,16 @@ export default function StaffPayrollPage() {
           </div>
 
           <div className="p-4 rounded-2xl bg-white border border-gray-200 shadow-2xs">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-600">
               Commissions
             </p>
-            <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
+            <p className="text-xl sm:text-2xl font-black text-emerald-700 mt-1">
               {formatPaise(summary.totalCommission)}
             </p>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-950 text-white border border-slate-900 shadow-xs">
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
               Total Net Payout
             </p>
             <p className="text-xl sm:text-2xl font-black text-red-500 mt-1">
@@ -239,7 +243,7 @@ export default function StaffPayrollPage() {
         <div className="p-12 text-center bg-white rounded-2xl border border-gray-200">
           <Banknote className="w-12 h-12 text-gray-300 mx-auto mb-2" />
           <h3 className="font-bold text-gray-900 text-base">No Staff Found</h3>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-600 mt-1">
             Ensure you have added staff members under the Staff tab.
           </p>
         </div>
@@ -265,7 +269,7 @@ export default function StaffPayrollPage() {
                   <tr key={item.id} className="hover:bg-gray-50 transition">
                     <td className="px-4 py-3">
                       <p className="font-black text-gray-900">{item.staff.name}</p>
-                      <p className="text-[11px] text-gray-400">{item.staff.phone}</p>
+                      <p className="text-[11px] text-gray-600">{item.staff.phone}</p>
                     </td>
                     <td className="px-4 py-3">
                       <span className="capitalize font-bold text-gray-600">{item.staff.role}</span>
@@ -273,7 +277,7 @@ export default function StaffPayrollPage() {
                     <td className="px-4 py-3 text-right font-semibold text-gray-900">
                       {formatPaise(item.baseSalary)}
                     </td>
-                    <td className="px-4 py-3 text-right font-bold text-emerald-600">
+                    <td className="px-4 py-3 text-right font-bold text-emerald-700">
                       +{formatPaise(item.commission)}
                     </td>
                     <td className="px-4 py-3 text-right font-semibold text-rose-600">
@@ -295,7 +299,7 @@ export default function StaffPayrollPage() {
                       >
                         {item.status === "paid" ? (
                           <>
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Paid
+                            <CheckCircle2 className="w-3 h-3 text-emerald-700" /> Paid
                           </>
                         ) : (
                           <>
@@ -307,7 +311,7 @@ export default function StaffPayrollPage() {
                     <td className="px-4 py-3 text-right space-x-1.5">
                       <button
                         onClick={() => handleSharePayslipWhatsApp(item)}
-                        className="p-1.5 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
+                        className="p-1.5 text-emerald-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition"
                         title="Share Payslip via WhatsApp"
                       >
                         <MessageCircle className="w-4 h-4" />
@@ -366,8 +370,8 @@ export default function StaffPayrollPage() {
 
             <form onSubmit={handleSaveEdit} className="p-5 space-y-3.5">
               <div className="p-3 bg-gray-50 rounded-xl space-y-1">
-                <p className="text-gray-500">Base Salary: <strong className="text-gray-900">{formatPaise(editingItem.baseSalary)}</strong></p>
-                <p className="text-gray-500">Sales Commission: <strong className="text-emerald-600">+{formatPaise(editingItem.commission)}</strong></p>
+                <p className="text-gray-600">Base Salary: <strong className="text-gray-900">{formatPaise(editingItem.baseSalary)}</strong></p>
+                <p className="text-gray-600">Sales Commission: <strong className="text-emerald-700">+{formatPaise(editingItem.commission)}</strong></p>
               </div>
 
               <div>

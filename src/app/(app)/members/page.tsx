@@ -179,7 +179,7 @@ function MembersListContent() {
           <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight">
             {currentUserRole === "trainer" ? "My Athletes & Members" : "Members"}
           </h1>
-          <p className="text-xs text-gray-500">Directory of registered gym athletes</p>
+          <p className="text-xs text-gray-600">Directory of registered gym athletes</p>
         </div>
 
         {currentUserRole !== "trainer" && (
@@ -205,8 +205,9 @@ function MembersListContent() {
 
         {/* Sort Selector */}
         <div className="flex items-center gap-1.5 shrink-0 bg-white border border-gray-200 rounded-xl px-3 py-1.5 shadow-2xs">
-          <ArrowUpDown className="w-3.5 h-3.5 text-gray-400" />
+          <ArrowUpDown className="w-3.5 h-3.5 text-gray-600" />
           <select
+            aria-label="Sort members"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             className="text-xs font-semibold bg-transparent text-gray-700 focus:outline-none cursor-pointer"
@@ -270,7 +271,7 @@ function MembersListContent() {
           {/* Desktop Table (>= 900px) */}
           <div className="hidden lg:block bg-white rounded-2xl border border-gray-200/80 overflow-hidden shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase font-bold tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-bold tracking-wider">
                 <tr>
                   <th className="py-3.5 px-4">Member</th>
                   <th className="py-3.5 px-4">Phone / Contact</th>
@@ -304,7 +305,7 @@ function MembersListContent() {
                             <span className="font-bold text-gray-900 hover:text-red-600 transition block">
                               {m.name}
                             </span>
-                            <span className="text-[11px] text-gray-400 font-mono font-medium">
+                            <span className="text-[11px] text-gray-600 font-mono font-medium">
                               {m.memberCode}
                             </span>
                           </div>
@@ -315,7 +316,7 @@ function MembersListContent() {
                           <span className="font-medium text-gray-700">{m.phone}</span>
                           <a
                             href={`tel:${m.phone}`}
-                            className="p-1 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+                            className="p-1 rounded-lg text-gray-600 hover:text-gray-700 hover:bg-gray-100"
                             title="Call"
                           >
                             <Phone className="w-3.5 h-3.5" />
@@ -329,7 +330,7 @@ function MembersListContent() {
                         </div>
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-gray-800">
-                        {m.currentPlan || <span className="text-gray-400 font-normal">None</span>}
+                        {m.currentPlan || <span className="text-gray-600 font-normal">None</span>}
                       </td>
                       <td className="py-3.5 px-4 text-gray-600">
                         <DateText date={m.endDate} />
@@ -347,7 +348,7 @@ function MembersListContent() {
                             <MoneyText paise={m.dues} />
                           </span>
                         ) : (
-                          <span className="text-gray-400 font-medium">₹0</span>
+                          <span className="text-gray-600 font-medium">₹0</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
