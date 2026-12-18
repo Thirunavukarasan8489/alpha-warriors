@@ -25,7 +25,14 @@ import { DateText } from "@/components/DateText";
 import { EmptyState } from "@/components/EmptyState";
 import { CollectPaymentModal } from "@/components/Navigation/CollectPaymentModal";
 import { useToast } from "@/components/Toast";
-import { WhatsAppTemplates } from "@/lib/whatsapp";
+import {
+  WhatsAppTemplates,
+  GymWhatsAppTemplates,
+  buildShareLink,
+  cleanPhoneNumber,
+  renderWhatsAppTemplate,
+} from "@/lib/whatsapp";
+import { formatDate } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { SkeletonList } from "@/components/Skeleton";
 
@@ -36,6 +43,7 @@ interface ReminderItem {
     id: string;
     name: string;
     phone: string;
+    whatsapp?: string;
     memberCode: string;
     photo?: string;
   };
@@ -60,6 +68,7 @@ export default function RemindersPage() {
   const [items, setItems] = useState<ReminderItem[]>([]);
   const [counts, setCounts] = useState({ expiring: 0, expired: 0, dues: 0 });
   const [gymName, setGymName] = useState("Alpha Warriors");
+  const [templates, setTemplates] = useState<GymWhatsAppTemplates>({});
   const [loading, setLoading] = useState(true);
   const [hideReminded, setHideReminded] = useState(false);
   const [activeRowIndex, setActiveRowIndex] = useState(0);
@@ -79,6 +88,7 @@ export default function RemindersPage() {
         setItems(json.data.items || []);
         setCounts(json.data.counts || { expiring: 0, expired: 0, dues: 0 });
         if (json.data.gymName) setGymName(json.data.gymName);
+        if (json.data.templates) setTemplates(json.data.templates);
       }
     } catch (err) {
       console.error("Load reminders error:", err);
@@ -98,48 +108,66 @@ export default function RemindersPage() {
 
   const displayedItems = hideReminded ? items.filter((i) => !i.remindedToday) : items;
 
-  const handleShare = async (item: ReminderItem, index: number) => {
-    const rawPhone = item.member.phone || "";
-    const cleanPhone = rawPhone.replace(/\D/g, "");
+  const handleShare = (item: ReminderItem, index: number) => {
+    const rawPhone = item.member.whatsapp || item.member.phone || "";
+    const cleaned = cleanPhoneNumber(rawPhone);
 
-    if (cleanPhone.length < 10) {
+    if (cleaned.length < 10) {
       toast(`Invalid phone number for ${item.member.name}. Update profile first.`, "error");
       return;
     }
 
-    const fullPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
-
-    // Craft message
+    // Craft message using Gym's configured template (with safe fallback)
+    const endDateFormatted = item.endDate ? formatDate(item.endDate) : "";
     let message = "";
     let reminderType = "reminder_expiring";
 
     if (item.type === "expiring") {
       reminderType = "reminder_expiring";
-      message = WhatsAppTemplates.expiryReminder({
+      const params = {
         gym: gymName,
         name: item.member.name,
         plan: item.planName || "Membership",
-        endDate: item.endDate ? new Date(item.endDate).toLocaleDateString("en-IN") : "",
-      });
+        endDate: endDateFormatted,
+      };
+      message = renderWhatsAppTemplate(
+        templates.expiringSoon,
+        WhatsAppTemplates.expiryReminder(params),
+        params
+      );
     } else if (item.type === "expired") {
       reminderType = "reminder_expired";
-      message = WhatsAppTemplates.expiredNotice({
+      const params = {
         gym: gymName,
         name: item.member.name,
         plan: item.planName || "Membership",
-        endDate: item.endDate ? new Date(item.endDate).toLocaleDateString("en-IN") : "",
-      });
+        endDate: endDateFormatted,
+      };
+      message = renderWhatsAppTemplate(
+        templates.expired,
+        WhatsAppTemplates.expiredNotice(params),
+        params
+      );
     } else if (item.type === "dues") {
       reminderType = "reminder_dues";
-      message = WhatsAppTemplates.duesReminder({
+      const params = {
         gym: gymName,
         name: item.member.name,
         amount: formatPaise(item.balance || 0),
-      });
+      };
+      message = renderWhatsAppTemplate(
+        templates.dues,
+        WhatsAppTemplates.duesReminder(params),
+        params
+      );
     }
 
     // 1. Open WhatsApp immediately (non-blocking)
-    const waUrl = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+    const waUrl = buildShareLink(rawPhone, message);
+    if (waUrl === "#") {
+      toast(`Invalid phone number for ${item.member.name}. Update profile first.`, "error");
+      return;
+    }
     window.open(waUrl, "_blank", "noopener,noreferrer");
 
     // 2. Log message in background

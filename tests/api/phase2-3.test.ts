@@ -5,6 +5,7 @@ import { GET as publicInvoiceGET } from "@/app/api/invoices/public/[token]/route
 import { POST as revokeInvTokenPOST } from "@/app/api/invoices/[id]/share-token/route";
 import { GET as remindersGET } from "@/app/api/reminders/route";
 import { POST as remindersLogPOST } from "@/app/api/reminders/log/route";
+import { POST as messagesPOST } from "@/app/api/messages/route";
 import { GET as expensesGET, POST as expensesPOST } from "@/app/api/expenses/route";
 import { POST as leadConvertPOST } from "@/app/api/leads/[id]/convert/route";
 import { GET as productsGET } from "@/app/api/products/route";
@@ -72,17 +73,44 @@ describe("API Phase 2 & Phase 3 Endpoints - Invoices, Reminders, Expenses, POS, 
     expect(trainerDuesRes.status).toBe(403);
 
     setTestUser("receptionist", ctx);
+    const remRes = await remindersGET(new NextRequest("http://localhost:3000/api/reminders?type=expiring"));
+    expect(remRes.status).toBe(200);
+    const remJson = await remRes.json();
+    expect(remJson.data.templates).toBeDefined();
+
     const m = await Member.findOne({ gymId: ctx.gymA._id, isDeleted: false });
     const logRes = await remindersLogPOST(
       new NextRequest("http://localhost:3000/api/reminders/log", {
         method: "POST",
-        body: JSON.stringify({ memberId: m!._id.toString(), type: "reminder_expiry" }),
+        body: JSON.stringify({ memberId: m!._id.toString(), type: "reminder_expiring" }),
       })
     );
     expect(logRes.status).toBe(200);
+    expect((await logRes.json()).success).toBe(true);
 
-    const loggedMsg = await Message.findOne({ gymId: ctx.gymA._id, memberId: m!._id, type: "reminder_expiry" });
+    const logExpiredRes = await remindersLogPOST(
+      new NextRequest("http://localhost:3000/api/reminders/log", {
+        method: "POST",
+        body: JSON.stringify({ memberId: m!._id.toString(), type: "reminder_expired" }),
+      })
+    );
+    expect(logExpiredRes.status).toBe(200);
+    expect((await logExpiredRes.json()).success).toBe(true);
+
+    const loggedMsg = await Message.findOne({ gymId: ctx.gymA._id, memberId: m!._id, type: "reminder_expiring" });
     expect(loggedMsg).toBeDefined();
+    const loggedExpMsg = await Message.findOne({ gymId: ctx.gymA._id, memberId: m!._id, type: "reminder_expired" });
+    expect(loggedExpMsg).toBeDefined();
+
+    // Direct /api/messages endpoint (used by ShareButton) also accepts reminder_expired & reminder_expiring
+    const msgRes = await messagesPOST(
+      new NextRequest("http://localhost:3000/api/messages", {
+        method: "POST",
+        body: JSON.stringify({ memberId: m!._id.toString(), type: "reminder_expired" }),
+      })
+    );
+    expect(msgRes.status).toBe(200);
+    expect((await msgRes.json()).data.success).toBe(true);
   });
 
   it("Expenses: Owner/Manager CRUD works; Receptionist is forbidden (403)", async () => {

@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/lib/dates";
-import { buildShareLink } from "@/lib/whatsapp";
+import { buildBrandedWhatsAppHeader, buildShareLink } from "@/lib/whatsapp";
 import { SkeletonStats, SkeletonList } from "@/components/Skeleton";
 
 interface Exercise {
@@ -273,7 +273,7 @@ export default function MemberTrainingPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        const text = `Hi ${trainingData?.member.name || "Warrior"}, please complete your Alpha Warriors health readiness questionnaire (PAR-Q) by opening this link: ${data.data.shareUrl}`;
+        const text = `${buildBrandedWhatsAppHeader("Alpha Warriors Fitness")}\n\nHi ${trainingData?.member.name || "Warrior"}, please complete your *Alpha Warriors Fitness* health readiness questionnaire (PAR-Q) by opening this link: ${data.data.shareUrl}`;
         const link = buildShareLink(trainingData?.member.phone || "", text);
         window.open(link, "_blank");
         showToast("PAR-Q link created! WhatsApp opened.", "success");

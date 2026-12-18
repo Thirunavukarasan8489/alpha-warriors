@@ -26,6 +26,7 @@ import {
   Dumbbell,
   Globe,
   Loader2,
+  Send,
 } from "lucide-react";
 import { SkeletonStats, SkeletonList } from "@/components/Skeleton";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -37,7 +38,13 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PlanPicker, PlanOption } from "@/components/PlanPicker";
 import { CollectPaymentModal } from "@/components/Navigation/CollectPaymentModal";
 import { formatPaise } from "@/lib/money";
-import { WhatsAppTemplates, buildShareLink } from "@/lib/whatsapp";
+import {
+  WhatsAppTemplates,
+  GymWhatsAppTemplates,
+  buildBrandedWhatsAppHeader,
+  buildShareLink,
+  buildMemberWhatsAppPayload,
+} from "@/lib/whatsapp";
 import { useToast } from "@/components/Toast";
 
 interface MemberProfileData {
@@ -80,6 +87,8 @@ export default function MemberProfilePage() {
 
   const [member, setMember] = useState<MemberProfileData | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
+  const [gymName, setGymName] = useState<string>("Alpha Warriors Fitness");
+  const [gymTemplates, setGymTemplates] = useState<GymWhatsAppTemplates>({});
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"overview" | "memberships" | "payments" | "attendance" | "notes">("overview");
 
@@ -126,6 +135,8 @@ export default function MemberProfilePage() {
       .then((res) => res.json())
       .then((d) => {
         if (d.data?.user?.role) setCurrentUserRole(d.data.user.role);
+        if (d.data?.gym?.name) setGymName(d.data.gym.name);
+        if (d.data?.gym?.settings?.templates) setGymTemplates(d.data.gym.settings.templates);
       })
       .catch(() => {});
     return () => clearTimeout(t);
@@ -301,7 +312,7 @@ export default function MemberProfilePage() {
       const res = await fetch(`/api/members/${memberId}/portal-token`, { method: "POST" });
       const data = await res.json();
       if (res.ok) {
-        const text = `Hi ${data.data.memberName}, here is your personal Alpha Warriors member portal pass link to view your remaining plan days, invoices, attendance and workouts: ${data.data.portalUrl}`;
+        const text = `${buildBrandedWhatsAppHeader(gymName)}\n\nHi ${data.data.memberName}, here is your personal ${gymName} member portal pass link to view your remaining plan days, invoices, attendance and workouts: ${data.data.portalUrl}`;
         window.open(buildShareLink(data.data.phone, text), "_blank");
         toast("Member portal link generated! Opening WhatsApp...", "success");
       } else {
@@ -336,6 +347,32 @@ export default function MemberProfilePage() {
   }
 
   const isFrozen = member.displayStatus === "frozen";
+  const waPayload = buildMemberWhatsAppPayload({
+    name: member.name,
+    displayStatus: member.displayStatus,
+    gymName,
+    currentPlan: member.currentMembership?.planName,
+    endDate: member.currentMembership?.endDate,
+    dues: member.dues,
+    templates: gymTemplates,
+  });
+
+  const handleShareProfileReminder = () => {
+    const targetPhone = member.whatsapp || member.phone;
+    const shareUrl = buildShareLink(targetPhone, waPayload.message);
+    if (shareUrl === "#") {
+      toast("Missing or invalid WhatsApp number. Update member details first.", "error");
+      return;
+    }
+
+    fetch("/api/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ memberId: member.id, type: waPayload.type }),
+    }).catch((err) => console.error("Message log error:", err));
+
+    window.open(shareUrl, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="space-y-6">
@@ -394,6 +431,8 @@ export default function MemberProfilePage() {
                 <ShareButton
                   phone={member.whatsapp || member.phone}
                   memberId={member.id}
+                  type={waPayload.type}
+                  message={waPayload.message}
                   label="WhatsApp"
                 />
               </div>
@@ -470,6 +509,14 @@ export default function MemberProfilePage() {
                       <Edit className="w-4 h-4 text-gray-600" />
                       Edit Details
                     </Link>
+                    <button
+                      type="button"
+                      onClick={handleShareProfileReminder}
+                      className="w-full px-4 py-2 text-left hover:bg-gray-50 flex items-center gap-2 text-emerald-700 font-semibold"
+                    >
+                      <Send className="w-4 h-4 text-emerald-700" />
+                      Share Reminder
+                    </button>
                     <button
                       type="button"
                       onClick={handleSharePortalLink}

@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       endDate: { $gte: now, $lte: expiringTarget },
     })
       .sort({ endDate: 1 })
-      .populate("memberId", "name phone photo memberCode");
+      .populate("memberId", "name phone whatsapp photo memberCode");
 
     // 2. Calculate count for Expired (ended in last 3 days)
     const expiredPastTarget = new Date();
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
       status: { $in: ["active", "expired"] },
     })
       .sort({ endDate: -1 })
-      .populate("memberId", "name phone photo memberCode");
+      .populate("memberId", "name phone whatsapp photo memberCode");
 
     // 3. Calculate count for Pending Dues (invoices with balance > 0)
     const duesInvoices = await Invoice.find({
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       status: { $ne: "void" },
     })
       .sort({ issueDate: 1 })
-      .populate("memberId", "name phone photo memberCode");
+      .populate("memberId", "name phone whatsapp photo memberCode");
 
     // Find messages shared today to mark rows as reminded
     const todayMessages = await Message.find({
@@ -74,13 +74,15 @@ export async function GET(req: NextRequest) {
       _id: { toString(): string };
       name: string;
       phone: string;
+      whatsapp?: string;
       memberCode: string;
       photo?: string;
     }
 
     const messageMap = new Map<string, { sharedAt: Date; sharedByName?: string }>();
     for (const msg of todayMessages) {
-      const key = `${msg.memberId.toString()}_${msg.type}`;
+      const normalizedType = msg.type === "reminder_expiry" ? "reminder_expiring" : msg.type;
+      const key = `${msg.memberId.toString()}_${normalizedType}`;
       messageMap.set(key, {
         sharedAt: msg.sharedAt,
         sharedByName: (msg.sharedBy as unknown as { name?: string } | null)?.name || "Staff",
@@ -107,6 +109,7 @@ export async function GET(req: NextRequest) {
               id: m._id,
               name: m.name,
               phone: m.phone,
+              whatsapp: m.whatsapp,
               memberCode: m.memberCode,
               photo: m.photo,
             },
@@ -136,6 +139,7 @@ export async function GET(req: NextRequest) {
               id: m._id,
               name: m.name,
               phone: m.phone,
+              whatsapp: m.whatsapp,
               memberCode: m.memberCode,
               photo: m.photo,
             },
@@ -165,6 +169,7 @@ export async function GET(req: NextRequest) {
               id: m._id,
               name: m.name,
               phone: m.phone,
+              whatsapp: m.whatsapp,
               memberCode: m.memberCode,
               photo: m.photo,
             },
@@ -189,6 +194,7 @@ export async function GET(req: NextRequest) {
           dues: duesInvoices.length,
         },
         gymName: gym?.name || "Alpha Warriors",
+        templates: gym?.settings?.templates || {},
       },
     });
   } catch (error) {

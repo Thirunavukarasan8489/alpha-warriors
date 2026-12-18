@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const members = await Member.find(memberQuery).select("name phone memberCode photo");
+    const members = await Member.find(memberQuery).select("name phone whatsapp memberCode photo");
 
     // 2. For each member, find latest check-in
     const absentMembers = [];
@@ -71,6 +71,7 @@ export async function GET(req: NextRequest) {
             id: member._id,
             name: member.name,
             phone: member.phone,
+            whatsapp: member.whatsapp,
             memberCode: member.memberCode,
             photo: member.photo,
           },

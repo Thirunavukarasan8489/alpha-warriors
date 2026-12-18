@@ -10,9 +10,26 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: process.env.NEXT_PUBLIC_APP_URL
+    ? new URL(process.env.NEXT_PUBLIC_APP_URL)
+    : undefined,
   title: "Alpha Warriors Fitness | Gym Management",
   description: "Modern gym management system for members, attendance, plans, and payments.",
   applicationName: "Alpha Warriors",
+  openGraph: {
+    title: "Alpha Warriors Fitness | Gym Management",
+    description: "Train • Push • Dominate — Official gym pass, verified receipts, and athlete portal.",
+    siteName: "Alpha Warriors Fitness",
+    images: [
+      {
+        url: "/logo.jpg",
+        width: 512,
+        height: 512,
+        alt: "Alpha Warriors Fitness Logo",
+      },
+    ],
+    type: "website",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

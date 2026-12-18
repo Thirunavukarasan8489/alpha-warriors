@@ -779,7 +779,7 @@ export default function SettingsPage() {
                 Expiring Soon Reminder
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 aria-label="Expiring Soon Reminder Template"
                 value={templates.expiringSoon}
                 onChange={(e) => setTemplates({ ...templates, expiringSoon: e.target.value })}
@@ -792,7 +792,7 @@ export default function SettingsPage() {
                 Expired Membership Notice
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 aria-label="Expired Membership Notice Template"
                 value={templates.expired}
                 onChange={(e) => setTemplates({ ...templates, expired: e.target.value })}
@@ -805,7 +805,7 @@ export default function SettingsPage() {
                 Pending Dues Reminder
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 aria-label="Pending Dues Reminder Template"
                 value={templates.dues}
                 onChange={(e) => setTemplates({ ...templates, dues: e.target.value })}
@@ -818,7 +818,7 @@ export default function SettingsPage() {
                 Missed Workout (7+ Days Absent)
               </label>
               <textarea
-                rows={2}
+                rows={3}
                 aria-label="Missed Workout Reminder Template"
                 value={templates.absent}
                 onChange={(e) => setTemplates({ ...templates, absent: e.target.value })}

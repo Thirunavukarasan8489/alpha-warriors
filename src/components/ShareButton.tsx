@@ -2,13 +2,14 @@
 
 import React from "react";
 import { MessageSquareShare } from "lucide-react";
-import { buildShareLink } from "@/lib/whatsapp";
+import { buildShareLink, WhatsAppMessageType } from "@/lib/whatsapp";
+import { useToast } from "./Toast";
 
 interface ShareButtonProps {
   phone: string;
   message?: string;
   memberId?: string;
-  type?: "welcome" | "receipt" | "reminder_expiry" | "reminder_dues" | "reminder_absent" | "custom";
+  type?: WhatsAppMessageType;
   label?: string;
   className?: string;
   variant?: "primary" | "secondary" | "iconOnly";
@@ -23,8 +24,17 @@ export function ShareButton({
   className = "",
   variant = "secondary",
 }: ShareButtonProps) {
+  const { toast } = useToast();
+
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+
+    const finalMessage = message.trim() || "Hi! Greetings from the gym.";
+    const shareUrl = buildShareLink(phone, finalMessage);
+    if (shareUrl === "#") {
+      toast("Missing or invalid WhatsApp number. Update the member profile first.", "error");
+      return;
+    }
 
     // Background log of message share without blocking WhatsApp open
     if (memberId) {
@@ -35,7 +45,6 @@ export function ShareButton({
       }).catch((err) => console.error("Message log error:", err));
     }
 
-    const shareUrl = buildShareLink(phone, message);
     window.open(shareUrl, "_blank", "noopener,noreferrer");
   };
 

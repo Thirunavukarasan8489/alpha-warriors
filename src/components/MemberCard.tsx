@@ -7,6 +7,7 @@ import { StatusBadge } from "./StatusBadge";
 import { MoneyText } from "./MoneyText";
 import { DateText } from "./DateText";
 import { ShareButton } from "./ShareButton";
+import { buildMemberWhatsAppPayload, GymWhatsAppTemplates } from "@/lib/whatsapp";
 
 export interface MemberListItem {
   id: string;
@@ -24,13 +25,31 @@ export interface MemberListItem {
 
 interface MemberCardProps {
   member: MemberListItem;
+  gymName?: string;
+  templates?: GymWhatsAppTemplates;
   onRenew?: (member: MemberListItem) => void;
   onDelete?: (member: MemberListItem) => void;
   className?: string;
 }
 
-export function MemberCard({ member, onRenew, onDelete, className = "" }: MemberCardProps) {
+export function MemberCard({
+  member,
+  gymName,
+  templates,
+  onRenew,
+  onDelete,
+  className = "",
+}: MemberCardProps) {
   const canRenew = member.displayStatus === "expiring" || member.displayStatus === "expired";
+  const waPayload = buildMemberWhatsAppPayload({
+    name: member.name,
+    displayStatus: member.displayStatus,
+    gymName,
+    currentPlan: member.currentPlan,
+    endDate: member.endDate,
+    dues: member.dues,
+    templates,
+  });
 
   return (
     <div
@@ -110,6 +129,8 @@ export function MemberCard({ member, onRenew, onDelete, className = "" }: Member
           <ShareButton
             phone={member.whatsapp || member.phone}
             memberId={member.id}
+            type={waPayload.type}
+            message={waPayload.message}
             variant="iconOnly"
             label="WhatsApp"
           />

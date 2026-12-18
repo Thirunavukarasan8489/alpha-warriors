@@ -23,8 +23,12 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
 import { EmptyState } from "@/components/EmptyState";
 import { formatPaise } from "@/lib/money";
-import { WhatsAppTemplates } from "@/lib/whatsapp";
-import { toInputDateString, addDays } from "@/lib/dates";
+import {
+  WhatsAppTemplates,
+  GymWhatsAppTemplates,
+  renderWhatsAppTemplate,
+} from "@/lib/whatsapp";
+import { formatDate, toInputDateString, addDays } from "@/lib/dates";
 import { useToast } from "@/components/Toast";
 
 interface PaymentModeEntry {
@@ -62,6 +66,8 @@ function PaymentsContent() {
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState<"transactions" | "dues">(initialTab);
+  const [gymName, setGymName] = useState("Alpha Warriors");
+  const [gymTemplates, setGymTemplates] = useState<GymWhatsAppTemplates>({});
 
   // Transactions State
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -139,6 +145,16 @@ function PaymentsContent() {
       setLoadingDues(false);
     }
   };
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.data?.gym?.name) setGymName(d.data.gym.name);
+        if (d.data?.gym?.settings?.templates) setGymTemplates(d.data.gym.settings.templates);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -410,11 +426,11 @@ function PaymentsContent() {
                           variant="iconOnly"
                           type="receipt"
                           message={WhatsAppTemplates.receipt({
-                            gym: "Alpha Warriors",
+                            gym: gymName,
                             name: p.member?.name || "Member",
                             amount: formatPaise(p.amount),
                             modes: p.modes.map((m) => m.mode.toUpperCase()).join(" + "),
-                            date: new Date(p.receivedAt).toLocaleDateString("en-IN"),
+                            date: formatDate(p.receivedAt),
                             invoiceNumber: p.paymentNumber,
                           })}
                         />
@@ -520,11 +536,19 @@ function PaymentsContent() {
                           memberId={row.member.id}
                           type="reminder_dues"
                           label="Remind"
-                          message={WhatsAppTemplates.duesReminder({
-                            gym: "Alpha Warriors",
-                            name: row.member.name,
-                            amount: formatPaise(row.balance),
-                          })}
+                          message={renderWhatsAppTemplate(
+                            gymTemplates.dues,
+                            WhatsAppTemplates.duesReminder({
+                              gym: gymName,
+                              name: row.member.name,
+                              amount: formatPaise(row.balance),
+                            }),
+                            {
+                              gym: gymName,
+                              name: row.member.name,
+                              amount: formatPaise(row.balance),
+                            }
+                          )}
                         />
 
                         <button

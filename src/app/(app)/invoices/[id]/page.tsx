@@ -20,6 +20,7 @@ import { DateText } from "@/components/DateText";
 import { CollectPaymentModal } from "@/components/Navigation/CollectPaymentModal";
 import { useToast } from "@/components/Toast";
 import { formatPaise } from "@/lib/money";
+import { buildBrandedWhatsAppHeader, buildShareLink } from "@/lib/whatsapp";
 
 interface InvoiceDetailData {
   id: string;
@@ -89,14 +90,17 @@ export default function InvoiceDetailPage() {
       }
 
       const publicUrl = `${window.location.origin}/i/${token}`;
-      const message = `Hello ${invoice.member?.name || "Warrior"}, here is your official invoice ${
-        invoice.invoiceNumber
-      } from ${invoice.gym?.name || "Alpha Warriors"}: ${publicUrl}`;
+      const gymBrand = invoice.gym?.name || "Alpha Warriors Fitness";
+      const message = `${buildBrandedWhatsAppHeader(gymBrand)}\n\nHello ${
+        invoice.member?.name || "Warrior"
+      }, here is your official invoice *${invoice.invoiceNumber}* from *${gymBrand}*: ${publicUrl}`;
 
       const phone = invoice.member?.phone || "";
-      const cleanPhone = phone.replace(/\D/g, "");
-      const fullPhone = cleanPhone.startsWith("91") ? cleanPhone : `91${cleanPhone}`;
-      const waUrl = `https://wa.me/${fullPhone}?text=${encodeURIComponent(message)}`;
+      const waUrl = buildShareLink(phone, message);
+      if (waUrl === "#") {
+        toast("Invalid phone number for this member", "error");
+        return;
+      }
 
       window.open(waUrl, "_blank", "noopener,noreferrer");
       toast("WhatsApp opened with invoice link", "success");

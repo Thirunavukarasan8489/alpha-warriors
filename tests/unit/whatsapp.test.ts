@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { cleanPhoneNumber, buildShareLink, WhatsAppTemplates } from "@/lib/whatsapp";
+import {
+  cleanPhoneNumber,
+  buildShareLink,
+  WhatsAppTemplates,
+  renderWhatsAppTemplate,
+  buildMemberWhatsAppPayload,
+} from "@/lib/whatsapp";
 
 describe("lib/whatsapp - Manual Click-to-Chat Link Generation", () => {
   it("cleans phone numbers and auto-prefixes 91 for Indian 10-digit mobile numbers", () => {
@@ -63,5 +69,55 @@ describe("lib/whatsapp - Manual Click-to-Chat Link Generation", () => {
 
     const absent = WhatsAppTemplates.absentReminder({ name: "Kiran", gym: "Alpha", days: 10 });
     expect(absent).toContain("10 days");
+  });
+
+  it("renders custom templates with placeholders, adds branded header once, and falls back when blank", () => {
+    const custom = renderWhatsAppTemplate(
+      "Hey {name}, your {plan} plan at {gym} ends {endDate}. Pending: {amount}.",
+      "fallback",
+      { name: "Arun", plan: "Gold", gym: "Alpha Warriors", endDate: "25 Dec 2026", amount: "₹500" }
+    );
+    expect(custom).toBe(
+      "*🏋️ Alpha Warriors*\n_TRAIN • PUSH • DOMINATE_\n──────────────\n\nHey Arun, your Gold plan at Alpha Warriors ends 25 Dec 2026. Pending: ₹500."
+    );
+
+    const alreadyBranded = renderWhatsAppTemplate(
+      "*🏋️ {gym}*\n──────────────\nHello {name}!",
+      "fallback",
+      { name: "Arun", gym: "Iron Core" }
+    );
+    expect(alreadyBranded).toBe("*🏋️ Iron Core*\n──────────────\nHello Arun!");
+
+    const blankFallback = renderWhatsAppTemplate("   ", "Default fallback message", {
+      name: "Arun",
+      gym: "Iron Core",
+    });
+    expect(blankFallback).toBe("*🏋️ Iron Core*\n──────────────\n\nDefault fallback message");
+  });
+
+  it("always builds non-empty contextual WhatsApp messages for member cards and profiles", () => {
+    const exp = buildMemberWhatsAppPayload({
+      name: "Ravi",
+      displayStatus: "expiring",
+      gymName: "Alpha Warriors",
+      currentPlan: "Monthly",
+      endDate: "2026-12-20T00:00:00.000Z",
+    });
+    expect(exp.type).toBe("reminder_expiring");
+    expect(exp.message).toContain("Ravi");
+    expect(buildShareLink("9876543210", exp.message)).toContain("?text=");
+
+    const dues = buildMemberWhatsAppPayload({
+      name: "Sita",
+      displayStatus: "active",
+      gymName: "Alpha Warriors",
+      dues: 60000,
+    });
+    expect(dues.type).toBe("reminder_dues");
+    expect(dues.message).toContain("₹600");
+
+    const plain = buildMemberWhatsAppPayload({ name: "Kiran", displayStatus: "no_plan" });
+    expect(plain.type).toBe("custom");
+    expect(plain.message.trim().length).toBeGreaterThan(10);
   });
 });

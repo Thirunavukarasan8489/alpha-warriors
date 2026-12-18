@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { PlanPicker, PlanOption } from "@/components/PlanPicker";
 import { useToast } from "@/components/Toast";
 import { SkeletonList } from "@/components/Skeleton";
+import { buildMemberWhatsAppPayload, GymWhatsAppTemplates } from "@/lib/whatsapp";
 import {
   UserPlus,
   Users,
@@ -38,6 +39,8 @@ function MembersListContent() {
   const [members, setMembers] = useState<MemberListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserRole, setCurrentUserRole] = useState<string>("receptionist");
+  const [gymName, setGymName] = useState<string>("Alpha Warriors Fitness");
+  const [gymTemplates, setGymTemplates] = useState<GymWhatsAppTemplates>({});
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(initialStatus);
   const [sortBy, setSortBy] = useState(initialSort);
@@ -56,7 +59,11 @@ function MembersListContent() {
   useEffect(() => {
     fetch("/api/auth/me")
       .then((res) => res.json())
-      .then((d) => d.data?.user?.role && setCurrentUserRole(d.data.user.role))
+      .then((d) => {
+        if (d.data?.user?.role) setCurrentUserRole(d.data.user.role);
+        if (d.data?.gym?.name) setGymName(d.data.gym.name);
+        if (d.data?.gym?.settings?.templates) setGymTemplates(d.data.gym.settings.templates);
+      })
       .catch(() => {});
   }, []);
 
@@ -262,6 +269,8 @@ function MembersListContent() {
               <MemberCard
                 key={m.id}
                 member={m}
+                gymName={gymName}
+                templates={gymTemplates}
                 onRenew={currentUserRole !== "trainer" ? (mem) => setRenewingMember(mem) : undefined}
                 onDelete={canDelete ? (mem) => setMemberToDelete(mem) : undefined}
               />
@@ -285,6 +294,15 @@ function MembersListContent() {
               <tbody className="divide-y divide-gray-100">
                 {members.map((m) => {
                   const canRenew = currentUserRole !== "trainer" && (m.displayStatus === "expiring" || m.displayStatus === "expired");
+                  const waPayload = buildMemberWhatsAppPayload({
+                    name: m.name,
+                    displayStatus: m.displayStatus,
+                    gymName,
+                    currentPlan: m.currentPlan,
+                    endDate: m.endDate,
+                    dues: m.dues,
+                    templates: gymTemplates,
+                  });
                   return (
                     <tr
                       key={m.id}
@@ -324,6 +342,8 @@ function MembersListContent() {
                           <ShareButton
                             phone={m.whatsapp || m.phone}
                             memberId={m.id}
+                            type={waPayload.type}
+                            message={waPayload.message}
                             variant="iconOnly"
                             className="p-1"
                           />

@@ -23,7 +23,11 @@ import { ShareButton } from "@/components/ShareButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Modal } from "@/components/Modal";
 import { EmptyState } from "@/components/EmptyState";
-import { WhatsAppTemplates } from "@/lib/whatsapp";
+import {
+  WhatsAppTemplates,
+  GymWhatsAppTemplates,
+  renderWhatsAppTemplate,
+} from "@/lib/whatsapp";
 import { toInputDateString } from "@/lib/dates";
 import { useToast } from "@/components/Toast";
 
@@ -46,6 +50,7 @@ interface AbsentMember {
     id: string;
     name: string;
     phone: string;
+    whatsapp?: string;
     memberCode: string;
     photo?: string;
   };
@@ -58,6 +63,8 @@ export default function AttendancePage() {
 
   const [activeTab, setActiveTab] = useState<"today" | "missed">("today");
   const [selectedDate, setSelectedDate] = useState(toInputDateString(new Date()));
+  const [gymName, setGymName] = useState("Alpha Warriors");
+  const [gymTemplates, setGymTemplates] = useState<GymWhatsAppTemplates>({});
 
   // Today tab state
   const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([]);
@@ -120,6 +127,16 @@ export default function AttendancePage() {
       setLoadingAbsent(false);
     }
   };
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((d) => {
+        if (d.data?.gym?.name) setGymName(d.data.gym.name);
+        if (d.data?.gym?.settings?.templates) setGymTemplates(d.data.gym.settings.templates);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -490,15 +507,23 @@ export default function AttendancePage() {
                     </a>
 
                     <ShareButton
-                      phone={row.member.phone}
+                      phone={row.member.whatsapp || row.member.phone}
                       memberId={row.member.id}
                       type="reminder_absent"
                       label="Remind"
-                      message={WhatsAppTemplates.absentReminder({
-                        gym: "Alpha Warriors",
-                        name: row.member.name,
-                        days: row.daysAbsent,
-                      })}
+                      message={renderWhatsAppTemplate(
+                        gymTemplates.absent,
+                        WhatsAppTemplates.absentReminder({
+                          gym: gymName,
+                          name: row.member.name,
+                          days: row.daysAbsent,
+                        }),
+                        {
+                          gym: gymName,
+                          name: row.member.name,
+                          days: row.daysAbsent,
+                        }
+                      )}
                     />
                   </div>
                 </div>

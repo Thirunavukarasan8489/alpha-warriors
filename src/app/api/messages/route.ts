@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { connectDB } from "@/lib/db";
 import { requireAuth } from "@/lib/rbac";
-import { Message } from "@/models";
+import { Message, MESSAGE_TYPES } from "@/models";
+
+const logMessageSchema = z.object({
+  memberId: z.string().min(1, "memberId is required"),
+  type: z.enum(MESSAGE_TYPES),
+});
 
 export async function POST(req: NextRequest) {
   const authResult = await requireAuth(["owner", "manager", "receptionist"]);
@@ -11,15 +17,21 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { memberId, type } = body;
+    const parsed = logMessageSchema.safeParse(body);
 
-    if (!memberId || !type) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: { code: "VALIDATION_ERROR", message: "memberId and type are required" } },
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: parsed.error.issues[0]?.message || "memberId and valid type are required",
+          },
+        },
         { status: 422 }
       );
     }
 
+    const { memberId, type } = parsed.data;
     await connectDB();
 
     await Message.create({

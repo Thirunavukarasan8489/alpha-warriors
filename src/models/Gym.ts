@@ -48,22 +48,22 @@ const GymSchema = new Schema<IGym>(
         expiringSoon: {
           type: String,
           default:
-            "Hi {name}, your {plan} membership at {gym} is expiring on {endDate}. Renew today to continue your fitness streak!",
+            "*🏋️ {gym}*\n──────────────\nHi {name}, your {plan} membership at {gym} is expiring on {endDate}. Renew today to continue your fitness streak!",
         },
         expired: {
           type: String,
           default:
-            "Hi {name}, your {plan} membership at {gym} ended on {endDate}. We miss having you on the floor — renew today!",
+            "*🏋️ {gym}*\n──────────────\nHi {name}, your {plan} membership at {gym} ended on {endDate}. We miss having you on the floor — renew today!",
         },
         dues: {
           type: String,
           default:
-            "Hi {name}, friendly reminder that a balance of {amount} is pending for your membership at {gym}. Please clear it at the front desk.",
+            "*🏋️ {gym}*\n──────────────\nHi {name}, friendly reminder that a balance of {amount} is pending for your membership at {gym}. Please clear it at the front desk.",
         },
         absent: {
           type: String,
           default:
-            "Hey {name}, we noticed you haven't visited {gym} in {days} days! Don't let your warrior streak break — see you at the gym tomorrow!",
+            "*🏋️ {gym}*\n──────────────\nHey {name}, we noticed you haven't visited {gym} in {days} days! Don't let your warrior streak break — see you at the gym tomorrow!",
         },
       },
     },

@@ -16,13 +16,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       data: gym?.settings?.templates || {
         expiringSoon:
-          "Hi {name}, your {plan} membership at {gym} is expiring on {endDate}. Renew today to continue your fitness streak!",
+          "*🏋️ {gym}*\n──────────────\nHi {name}, your {plan} membership at {gym} is expiring on {endDate}. Renew today to continue your fitness streak!",
         expired:
-          "Hi {name}, your {plan} membership at {gym} ended on {endDate}. We miss having you on the floor — renew today!",
+          "*🏋️ {gym}*\n──────────────\nHi {name}, your {plan} membership at {gym} ended on {endDate}. We miss having you on the floor — renew today!",
         dues:
-          "Hi {name}, friendly reminder that a balance of {amount} is pending for your membership at {gym}. Please clear it at the front desk.",
+          "*🏋️ {gym}*\n──────────────\nHi {name}, friendly reminder that a balance of {amount} is pending for your membership at {gym}. Please clear it at the front desk.",
         absent:
-          "Hey {name}, we noticed you haven't visited {gym} in {days} days! Don't let your warrior streak break — see you at the gym tomorrow!",
+          "*🏋️ {gym}*\n──────────────\nHey {name}, we noticed you haven't visited {gym} in {days} days! Don't let your warrior streak break — see you at the gym tomorrow!",
       },
     });
   } catch (error) {
