@@ -78,7 +78,7 @@ describe("lib/whatsapp - Manual Click-to-Chat Link Generation", () => {
       { name: "Arun", plan: "Gold", gym: "Alpha Warriors", endDate: "25 Dec 2026", amount: "₹500" }
     );
     expect(custom).toBe(
-      "*🏋️ Alpha Warriors*\n_TRAIN • PUSH • DOMINATE_\n──────────────\n\nHey Arun, your Gold plan at Alpha Warriors ends 25 Dec 2026. Pending: ₹500."
+      "*🏋️ Alpha Warriors*\n_TRAIN • PUSH • DOMINATE_\n──────────────\n\nHey Arun, your Gold plan at Alpha Warriors ends 25 Dec 2026. Pending: ₹500.\n\nhttps://alpha-warriors-phi.vercel.app/gym"
     );
 
     const alreadyBranded = renderWhatsAppTemplate(

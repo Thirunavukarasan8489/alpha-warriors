@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { formatDate } from "@/lib/dates";
-import { buildBrandedWhatsAppHeader, buildShareLink } from "@/lib/whatsapp";
+import { buildBrandedWhatsAppHeader, buildShareLink, withBrandPreviewLink } from "@/lib/whatsapp";
 import { SkeletonStats, SkeletonList } from "@/components/Skeleton";
 
 interface Exercise {
@@ -191,7 +191,10 @@ export default function MemberTrainingPage() {
       text += "\n";
     });
     text += "Train. Push. Dominate. 💪";
-    const link = buildShareLink(trainingData.member.phone, text);
+    const link = buildShareLink(
+      trainingData.member.phone,
+      withBrandPreviewLink(text, "Alpha Warriors Fitness")
+    );
     window.open(link, "_blank");
   };
 
@@ -230,7 +233,10 @@ export default function MemberTrainingPage() {
       text += `*${m.time}*\n${m.items}${m.calories ? ` (${m.calories} kcal, ${m.protein}g protein)` : ""}\n\n`;
     });
     text += "Fuel your warrior journey! 🥗⚡";
-    const link = buildShareLink(trainingData.member.phone, text);
+    const link = buildShareLink(
+      trainingData.member.phone,
+      withBrandPreviewLink(text, "Alpha Warriors Fitness")
+    );
     window.open(link, "_blank");
   };
 

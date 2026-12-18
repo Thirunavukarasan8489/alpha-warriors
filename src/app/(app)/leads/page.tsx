@@ -24,7 +24,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useToast } from "@/components/Toast";
-import { buildBrandedWhatsAppHeader, buildShareLink } from "@/lib/whatsapp";
+import { buildBrandedWhatsAppHeader, buildShareLink, withBrandPreviewLink } from "@/lib/whatsapp";
 import { formatDate } from "@/lib/dates";
 import { SkeletonList } from "@/components/Skeleton";
 
@@ -171,7 +171,10 @@ export default function LeadsPage() {
   };
 
   const openWhatsAppGreeting = (lead: Lead) => {
-    const text = `${buildBrandedWhatsAppHeader("Alpha Warriors Fitness")}\n\nHi ${lead.name}, greetings from *Alpha Warriors Fitness*! Thank you for reaching out to us. How can we help you achieve your fitness goals? Let us know if you'd like to book a free trial session! 💪`;
+    const text = withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader("Alpha Warriors Fitness")}\n\nHi ${lead.name}, greetings from *Alpha Warriors Fitness*! Thank you for reaching out to us. How can we help you achieve your fitness goals? Let us know if you'd like to book a free trial session! 💪`,
+      "Alpha Warriors Fitness"
+    );
     const link = buildShareLink(lead.phone, text);
     window.open(link, "_blank");
   };

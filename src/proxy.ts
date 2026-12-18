@@ -8,6 +8,7 @@ const key = new TextEncoder().encode(JWT_SECRET);
 const PUBLIC_PATHS = [
   "/login",
   "/register",
+  "/gym",
   "/api/auth/login",
   "/api/auth/register",
   "/api/portal",
@@ -31,6 +32,7 @@ export async function proxy(request: NextRequest) {
     pathname.endsWith(".svg") ||
     pathname.endsWith(".ico") ||
     pathname.endsWith(".json") ||
+    pathname.startsWith("/gym") ||
     pathname.startsWith("/portal") ||
     pathname.startsWith("/i/") ||
     pathname.startsWith("/parq") ||

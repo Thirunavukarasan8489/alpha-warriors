@@ -40,6 +40,24 @@ export interface TemplateParams {
   days?: number | string;
 }
 
+const ENV_PUBLIC_URL = process.env.NEXT_PUBLIC_APP_URL?.trim();
+const PUBLIC_APP_URL = (
+  ENV_PUBLIC_URL && /^https:\/\//i.test(ENV_PUBLIC_URL)
+    ? ENV_PUBLIC_URL
+    : "https://alpha-warriors-phi.vercel.app"
+).replace(/\/$/, "");
+
+/**
+ * Public brand URL used to trigger WhatsApp's OpenGraph logo preview card.
+ */
+export function getPublicBrandLink(gym?: string): string {
+  const brandName = (gym || "Alpha Warriors Fitness").trim().toLowerCase();
+  if (brandName.includes("alpha warriors")) {
+    return `${PUBLIC_APP_URL}/gym`;
+  }
+  return "";
+}
+
 /**
  * Branded header placed at the top of WhatsApp messages.
  */
@@ -51,15 +69,30 @@ export function buildBrandedWhatsAppHeader(gym?: string): string {
 }
 
 /**
- * Ensure a WhatsApp message starts with a branded header without duplicating it.
+ * Append the public brand URL so WhatsApp displays the og:image logo preview card.
+ */
+export function withBrandPreviewLink(message: string, gym?: string): string {
+  const trimmed = message.trim();
+  if (!trimmed) return "";
+  const brandLink = getPublicBrandLink(gym);
+  if (!brandLink || /https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return `${trimmed}\n\n${brandLink}`;
+}
+
+/**
+ * Ensure a WhatsApp message starts with a branded header without duplicating it,
+ * and carries a public link for WhatsApp's OpenGraph logo preview card when applicable.
  */
 export function withBrandedHeader(message: string, gym?: string): string {
   const trimmed = message.trim();
   if (!trimmed) return "";
-  if (trimmed.startsWith("*🏋️") || trimmed.toUpperCase().startsWith("*ALPHA WARRIORS")) {
-    return trimmed;
-  }
-  return `${buildBrandedWhatsAppHeader(gym)}\n\n${trimmed}`;
+  const withHeader =
+    trimmed.startsWith("*🏋️") || trimmed.toUpperCase().startsWith("*ALPHA WARRIORS")
+      ? trimmed
+      : `${buildBrandedWhatsAppHeader(gym)}\n\n${trimmed}`;
+  return withBrandPreviewLink(withHeader, gym);
 }
 
 /**
@@ -67,22 +100,40 @@ export function withBrandedHeader(message: string, gym?: string): string {
  */
 export const WhatsAppTemplates = {
   welcome: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\nHello ${p.name || "Member"}, welcome to *${p.gym || "our Gym"}*! 🎉\nYour membership for *${p.plan || "Plan"}* is active until *${p.endDate || ""}*. Stay consistent, stay strong! 💪`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\nHello ${p.name || "Member"}, welcome to *${p.gym || "our Gym"}*! 🎉\nYour membership for *${p.plan || "Plan"}* is active until *${p.endDate || ""}*. Stay consistent, stay strong! 💪`,
+      p.gym
+    ),
 
   receipt: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\n*Payment Receipt*\n\nHi ${p.name || "Member"},\nWe received *${p.amount}* via ${p.modes || "Cash/UPI"} on ${p.date}.\nReceipt / Invoice: ${p.invoiceNumber || "N/A"}\nRemaining Balance: *${p.balance || "₹0"}*\n\nThank you for training with us! 🏋️‍♂️`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\n*Payment Receipt*\n\nHi ${p.name || "Member"},\nWe received *${p.amount}* via ${p.modes || "Cash/UPI"} on ${p.date}.\nReceipt / Invoice: ${p.invoiceNumber || "N/A"}\nRemaining Balance: *${p.balance || "₹0"}*\n\nThank you for training with us! 🏋️‍♂️`,
+      p.gym
+    ),
 
   expiryReminder: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nYour membership at *${p.gym || "our Gym"}* (${p.plan || ""}) is ending on *${p.endDate}*.\nRenew today to keep your fitness streak uninterrupted! ⚡`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nYour membership at *${p.gym || "our Gym"}* (${p.plan || ""}) is ending on *${p.endDate}*.\nRenew today to keep your fitness streak uninterrupted! ⚡`,
+      p.gym
+    ),
 
   expiredNotice: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nYour membership at *${p.gym || "our Gym"}* (${p.plan || ""}) ended on *${p.endDate}*.\nWe miss having you on the floor — renew today to get back into training! 💪`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nYour membership at *${p.gym || "our Gym"}* (${p.plan || ""}) ended on *${p.endDate}*.\nWe miss having you on the floor — renew today to get back into training! 💪`,
+      p.gym
+    ),
 
   duesReminder: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nFriendly reminder from *${p.gym || "our Gym"}*: an amount of *${p.amount}* is pending towards your membership.\nPlease clear it at your earliest convenience. Thank you! 🙏`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\nHi ${p.name || "Member"},\nFriendly reminder from *${p.gym || "our Gym"}*: an amount of *${p.amount}* is pending towards your membership.\nPlease clear it at your earliest convenience. Thank you! 🙏`,
+      p.gym
+    ),
 
   absentReminder: (p: TemplateParams) =>
-    `${buildBrandedWhatsAppHeader(p.gym)}\n\nHey ${p.name || "Member"}, we noticed you haven't checked in for the last ${p.days || 7} days at *${p.gym || "our Gym"}*! We miss seeing you crush your workouts. Come back soon! 🔥`,
+    withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(p.gym)}\n\nHey ${p.name || "Member"}, we noticed you haven't checked in for the last ${p.days || 7} days at *${p.gym || "our Gym"}*! We miss seeing you crush your workouts. Come back soon! 🔥`,
+      p.gym
+    ),
 };
 
 export interface GymWhatsAppTemplates {
@@ -192,7 +243,10 @@ export function buildMemberWhatsAppPayload(input: {
 
   return {
     type: "custom",
-    message: `${buildBrandedWhatsAppHeader(gym)}\n\nHi ${name}, greetings from *${gym}*! How is your training going? Let us know if you need any assistance with your membership or workouts. 💪`,
+    message: withBrandPreviewLink(
+      `${buildBrandedWhatsAppHeader(gym)}\n\nHi ${name}, greetings from *${gym}*! How is your training going? Let us know if you need any assistance with your membership or workouts. 💪`,
+      gym
+    ),
   };
 }
 

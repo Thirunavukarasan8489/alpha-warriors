@@ -31,7 +31,7 @@ import { useToast } from "@/components/Toast";
 import { PaymentSplitRows, SplitModeRow } from "@/components/PaymentSplitRows";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
-import { buildShareLink } from "@/lib/whatsapp";
+import { buildShareLink, withBrandPreviewLink } from "@/lib/whatsapp";
 import { SkeletonList, SkeletonTable } from "@/components/Skeleton";
 
 interface ProductItem {
@@ -346,7 +346,10 @@ export default function SalesPage() {
     const itemsList = sale.items
       .map((it) => `• ${it.name} x${it.quantity} - ${formatPaise(it.total)}`)
       .join("\n");
-    const text = `*ALPHA WARRIORS FITNESS*\n🧾 *Sale Receipt #${sale.saleNumber}*\nDate: ${formatDate(sale.createdAt)}\nCustomer: ${sale.customer.name}\n\n*Items:*\n${itemsList}\n\n*Total Paid:* ${formatPaise(sale.total)}\nThank you for choosing Alpha Warriors! Train. Push. Dominate. 💪`;
+    const text = withBrandPreviewLink(
+      `*ALPHA WARRIORS FITNESS*\n🧾 *Sale Receipt #${sale.saleNumber}*\nDate: ${formatDate(sale.createdAt)}\nCustomer: ${sale.customer.name}\n\n*Items:*\n${itemsList}\n\n*Total Paid:* ${formatPaise(sale.total)}\nThank you for choosing Alpha Warriors! Train. Push. Dominate. 💪`,
+      "Alpha Warriors Fitness"
+    );
     const link = buildShareLink(sale.customer.phone, text);
     window.open(link, "_blank");
   };

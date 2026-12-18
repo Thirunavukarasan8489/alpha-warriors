@@ -9,26 +9,39 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
+const ENV_PUBLIC_URL = process.env.NEXT_PUBLIC_APP_URL?.trim();
+const PUBLIC_APP_URL = (
+  ENV_PUBLIC_URL && /^https:\/\//i.test(ENV_PUBLIC_URL)
+    ? ENV_PUBLIC_URL
+    : process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://alpha-warriors-phi.vercel.app"
+).replace(/\/$/, "");
+
 export const metadata: Metadata = {
-  metadataBase: process.env.NEXT_PUBLIC_APP_URL
-    ? new URL(process.env.NEXT_PUBLIC_APP_URL)
-    : undefined,
+  metadataBase: new URL(PUBLIC_APP_URL),
   title: "Alpha Warriors Fitness | Gym Management",
   description: "Modern gym management system for members, attendance, plans, and payments.",
   applicationName: "Alpha Warriors",
   openGraph: {
-    title: "Alpha Warriors Fitness | Gym Management",
-    description: "Train • Push • Dominate — Official gym pass, verified receipts, and athlete portal.",
+    title: "Alpha Warriors Fitness",
+    description: "TRAIN • PUSH • DOMINATE — Official gym pass, verified receipts, and athlete portal.",
     siteName: "Alpha Warriors Fitness",
     images: [
       {
-        url: "/logo.jpg",
+        url: `${PUBLIC_APP_URL}/logo.jpg`,
         width: 512,
         height: 512,
         alt: "Alpha Warriors Fitness Logo",
       },
     ],
     type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Alpha Warriors Fitness",
+    description: "TRAIN • PUSH • DOMINATE",
+    images: [`${PUBLIC_APP_URL}/logo.jpg`],
   },
   appleWebApp: {
     capable: true,
